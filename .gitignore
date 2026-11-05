@@ -30,3 +30,7 @@ artifacts/evidence/*.ppm
 
 # Evidence pictures: one PPM per tick beside the JSON; the JSON is the record.
 artifacts/evidence/*.ppm
+
+# Python byte-code caches are build output, not evidence.
+__pycache__/
+*.pyc
