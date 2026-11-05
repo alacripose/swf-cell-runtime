@@ -123,6 +123,17 @@ pub enum Fill {
 }
 
 impl Fill {
+    /// The bitmap character this fill draws, when the fill is a bitmap.
+    ///
+    /// A solid or gradient fill draws its colour; a bitmap fill is a picture, and this is how the
+    /// lowerer learns which carried block the rectangle it draws belongs to.
+    pub fn texel(&self) -> Option<u16> {
+        match self {
+            Fill::Bitmap { character, .. } => Some(*character),
+            _ => None,
+        }
+    }
+
     /// The colour this fill gives a point, in the definition's coordinates.
     pub fn colour_at(&self, point: (f64, f64)) -> Option<(u8, u8, u8)> {
         match self {

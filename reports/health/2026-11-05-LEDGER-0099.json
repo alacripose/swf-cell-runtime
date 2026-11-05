@@ -1,0 +1,43 @@
+{
+  "unit": "LEDGER-0099",
+  "at": "2026-11-05T05:58:41+00:00",
+  "gate": "RESULT: FAIL (1 of 24 checks)",
+  "failing": [
+    "selftest_record"
+  ],
+  "regressions": [],
+  "new_debts": [],
+  "not_enforced": [
+    "source_access_isolation",
+    "alternate_surface_or_runtime",
+    "branch_and_pr_review",
+    "client_witness",
+    "client_run_h9"
+  ],
+  "metrics": [
+    {
+      "project": "C:\\Users\\ala\\Documents\\testport1",
+      "changed": 26,
+      "insertions": 1240,
+      "deletions": 216,
+      "work_span_seconds": 19603.1,
+      "tests_touched": 65
+    }
+  ],
+  "proposals": [
+    {
+      "id": "evidence-debt",
+      "unit": "LEDGER-0099",
+      "rule": "A stale selftest record is an open evidence debt: one complete selftest on the current tree repairs it, and a rewritten digest does not.",
+      "evidence": "the record does not certify this tree's fixture digest"
+    }
+  ],
+  "debts": {
+    "selftest_record": {
+      "owner": "agent",
+      "opened": "2026-11-05-LEDGER-0099",
+      "policy": "evidence-debt"
+    }
+  },
+  "result": "RESULT: PASS (LEDGER-0099 held; 1 debt(s) open, 5 not enforceable)"
+}

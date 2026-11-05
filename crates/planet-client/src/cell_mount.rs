@@ -1,13 +1,19 @@
 //! `cell_mount`: adoption with `Mount::watch`'s semantics — digest deduplication and
 //! adopt-or-refuse-whole.
 //!
-//! There is one path through this module. A frame is decoded by the package crate, its digest is
-//! compared with what is already adopted, and only then is the surface parsed and the receipt taken
-//! from `planet_package::mount`. Nothing is stored until every step has passed, so a refusal leaves
-//! the mount exactly as it was; and adopting the same bytes twice answers the first adoption instead
-//! of adding a second, because the digest is the identity (`AGENTS.md` §9: a retry is idempotent).
+//! There is one path through this module per kind. A declaration frame is decoded by the package
+//! crate, its digest compared with what is already adopted, and only then is the surface parsed and
+//! the receipt taken from `planet_package::mount`; a code frame takes the same path through
+//! [`CellMount::adopt_code`], whose receipt names the program and carries no windows. Nothing is
+//! stored until every step has passed, so a refusal leaves the mount exactly as it was; and adopting
+//! the same bytes twice answers the first adoption instead of adding a second, because the digest is
+//! the identity (`AGENTS.md` §9: a retry is idempotent).
+//!
+//! **A code frame is admitted** (owner ruling, 2026-11-05, `tickets/TICKET-0081-swf-runs.md`). The
+//! refusal that remains is the program reader's own: a code payload that is not a program is refused
+//! by the code that names why (`program-header`, `program-version`, `program-encoding`, ...).
 
-use planet_package::{Kind, Receipt, Refusal, Refusals, Surface, SurfaceMount};
+use planet_package::{Kind, Program, Receipt, Refusal, Refusals, Surface, SurfaceMount};
 
 use crate::package_owner;
 
@@ -44,6 +50,12 @@ impl Adopted {
 #[derive(Clone, Debug, Default)]
 pub struct CellMount {
     adopted: Vec<Adopted>,
+    /// The code lane, in adoption order: the programs a code frame carried.
+    programs: Vec<Program>,
+    /// The digest of each program's frame, so a dropped file imported twice adopts once.
+    program_digests: Vec<String>,
+    /// The receipts the code lane's mounts issued, in the same order as `programs`.
+    code_receipts: Vec<Receipt>,
 }
 
 impl CellMount {
@@ -56,10 +68,22 @@ impl CellMount {
         &self.adopted
     }
 
-    /// Adopt one package, or refuse it whole.
+    /// The admitted programs, in the order their frames were adopted.
+    pub fn programs(&self) -> &[Program] {
+        &self.programs
+    }
+
+    /// The receipt each admitted program's mount issued.
+    pub fn code_receipts(&self) -> &[Receipt] {
+        &self.code_receipts
+    }
+
+    /// Adopt one declaration package, or refuse it whole.
     ///
-    /// The same bytes answer the first adoption and add nothing; a code frame is refused before its
-    /// payload is read; a payload the surface grammar refuses stores nothing.
+    /// The same bytes answer the first adoption and add nothing; a payload the surface grammar
+    /// refuses stores nothing. A code frame is not a declaration and is refused here as the wrong
+    /// kind: it has its own path, [`CellMount::adopt_code`], because it carries behaviour rather
+    /// than a surface.
     pub fn adopt(&mut self, bytes: &[u8], at: u64) -> Result<&Adopted, Refusal> {
         let frame = package_owner::decode(bytes)?;
         let digest = package_owner::digest(&frame);
@@ -67,7 +91,7 @@ impl CellMount {
             return Ok(&self.adopted[index]);
         }
         if frame.kind == Kind::Code {
-            return Err(Refusal::FrameKindReserved { kind: "code" });
+            return Err(Refusal::FrameKind { found: frame.kind.value() });
         }
         let surface = Surface::parse(&frame.payload)?;
         let sequence = self.adopted.len() as u64 + 1;
@@ -109,11 +133,6 @@ impl CellMount {
         if let Some(index) = self.adopted.iter().position(|entry| entry.digest == digest) {
             return Ok(&self.adopted[index]);
         }
-        if package.kind == Kind::Code {
-            let mut problems = Refusals::new();
-            problems.refuse(Refusal::FrameKindReserved { kind: "code" });
-            return Err(problems);
-        }
         let sequence = self.adopted.len() as u64 + 1;
         let loaded =
             planet_package::load_declared(&package, frames, sequence, sequence - 1, at)?;
@@ -126,5 +145,39 @@ impl CellMount {
         });
         let index = self.adopted.len() - 1;
         Ok(&self.adopted[index])
+    }
+
+    /// **Adopt one code frame, or refuse it whole.** The payload is read by the program reader; the
+    /// receipt names the program, carries no windows, and the mount's sequence continues after the
+    /// declarations adopted before it, so two kinds share one adoption order without sharing a shape.
+    ///
+    /// The same bytes answer the first adoption; a declaration frame is refused `frame-kind`; a
+    /// payload that is not a program is refused with the program reader's own code.
+    pub fn adopt_code(&mut self, bytes: &[u8], at: u64) -> Result<&Program, Refusal> {
+        let frame = package_owner::decode(bytes)?;
+        if frame.kind != Kind::Code {
+            return Err(Refusal::FrameKind { found: frame.kind.value() });
+        }
+        let digest = package_owner::digest(&frame);
+        if let Some(index) = self.program_digests.iter().position(|known| known == &digest) {
+            return Ok(&self.programs[index]);
+        }
+        let text = std::str::from_utf8(&frame.payload).map_err(|error| Refusal::Program {
+            code: "program-encoding",
+            message: format!(
+                "the code payload is not UTF-8 at byte {}: {error}",
+                error.valid_up_to()
+            ),
+        })?;
+        let program = Program::parse(text).map_err(|refusal| Refusal::Program {
+            code: refusal.code(),
+            message: refusal.message(),
+        })?;
+        let sequence = (self.adopted.len() + self.programs.len()) as u64 + 1;
+        let receipt = planet_package::mount(&frame, &program.id, sequence, sequence - 1, at)?;
+        self.code_receipts.push(receipt);
+        self.program_digests.push(digest);
+        self.programs.push(program);
+        Ok(self.programs.last().expect("the program just pushed"))
     }
 }

@@ -137,13 +137,22 @@ fn a_payload_over_the_cap_is_refused() {
 }
 
 #[test]
-fn a_code_frame_packs_and_is_refused_at_mount() {
-    let frame = Frame::new(Kind::Code, surface_text(1).as_bytes()).unwrap();
+fn a_code_frame_is_admitted_and_its_program_is_the_receipt() {
+    let text = "shploingus.cellprogram\nversion\t1\nprogram\tcode-alpha\nop\tend\n";
+    let frame = Frame::new(Kind::Code, text.as_bytes()).unwrap();
     assert_eq!(Frame::decode(&frame.encode()).unwrap().kind, Kind::Code);
-    assert_eq!(
-        mount(&frame, "alpha-shell", 1, 0, 1_700_000_000),
-        Err(Refusal::FrameKindReserved { kind: "code" })
-    );
+    let receipt = mount(&frame, "code-alpha", 1, 0, 1_700_000_000).expect("code is admitted");
+    assert_eq!(receipt.surface, "code-alpha");
+    assert_eq!(receipt.windows, 0, "a program binds no window");
+    assert_eq!(receipt.state, "loaded");
+
+    let named = mount(&frame, "other", 1, 0, 1_700_000_000).expect_err("the caller named another");
+    assert_eq!(named.code(), "program-identity");
+
+    let picture = Frame::new(Kind::Code, surface_text(1).as_bytes()).unwrap();
+    let refused = mount(&picture, "alpha-shell", 1, 0, 1_700_000_000)
+        .expect_err("a surface is not a program");
+    assert_eq!(refused.code(), "program-header");
 }
 
 #[test]

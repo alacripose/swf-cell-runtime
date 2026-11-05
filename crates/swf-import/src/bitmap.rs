@@ -106,8 +106,167 @@ impl BitmapRefusal {
 /// The largest inflated payload this reader will accept for one bitmap (64 MiB).
 const MAX_INFLATED: usize = 64 * 1024 * 1024;
 
+/// The size a JPEG states in its first frame header, or `None` when no frame header is present.
+///
+/// Read here rather than taken from the decoder so the size and the pixel count are checked against
+/// the bytes the file carries, not against a decoder's guess.
+fn jpeg_size(data: &[u8]) -> Option<(u16, u16)> {
+    let mut at = 2usize;
+    while at + 3 < data.len() {
+        if data[at] != 0xFF {
+            at += 1;
+            continue;
+        }
+        let marker = data[at + 1];
+        at += 2;
+        if marker == 0xD8 || marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
+            continue;
+        }
+        let length = u16::from_be_bytes([data[at], data[at + 1]]) as usize;
+        let is_frame = matches!(marker, 0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF);
+        if is_frame && at + 6 < data.len() {
+            let height = u16::from_be_bytes([data[at + 3], data[at + 4]]);
+            let width = u16::from_be_bytes([data[at + 5], data[at + 6]]);
+            return Some((width, height));
+        }
+        at += length.max(2);
+    }
+    None
+}
+
+/// Decode a `DefineBits` (6), `DefineBitsJPEG2` (21) or `DefineBitsJPEG3` (35) JPEG payload.
+///
+/// Tag 35 states an alpha plane after the JPEG, zlib-compressed; the other two state image bytes only.
+/// A body whose image is absent, unreadable, or whose pixel count disagrees with its stated size is
+/// refused by name rather than carried as a stand-in colour.
+fn decode_jpeg(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
+    if body.len() < 3 {
+        return Err(BitmapRefusal::new(
+            "bitmap-body-truncated",
+            format!(
+                "tag {tag_code} states a 2-byte character id; the body has {}",
+                body.len()
+            ),
+        ));
+    }
+    let id = u16::from_le_bytes([body[0], body[1]]);
+    let (image, alpha) = if tag_code == 35 {
+        if body.len() < 8 {
+            return Err(BitmapRefusal::new(
+                "bitmap-body-truncated",
+                format!(
+                    "tag 35 states a 4-byte alpha offset after the id; the body has {}",
+                    body.len()
+                ),
+            ));
+        }
+        let offset = u32::from_le_bytes([body[2], body[3], body[4], body[5]]) as usize;
+        let start = 6usize;
+        let end = start + offset;
+        if end > body.len() {
+            return Err(BitmapRefusal::new(
+                "bitmap-body-truncated",
+                format!(
+                    "tag 35 bitmap {id} states {offset} image bytes at {start}; the body ends at {}",
+                    body.len()
+                ),
+            ));
+        }
+        let mut alpha = Vec::new();
+        if end < body.len() {
+            let mut decoder = flate2::read::ZlibDecoder::new(&body[end..]).take(MAX_INFLATED as u64);
+            decoder.read_to_end(&mut alpha).map_err(|error| {
+                BitmapRefusal::new(
+                    "bitmap-alpha-unreadable",
+                    format!("tag 35 bitmap {id}: alpha plane did not inflate ({error})"),
+                )
+            })?;
+        }
+        (&body[start..end], Some(alpha))
+    } else {
+        (&body[2..], None)
+    };
+    if !image.starts_with(&[0xFF, 0xD8]) {
+        return Err(BitmapRefusal::new(
+            "bitmap-format-unimplemented",
+            format!(
+                "tag {tag_code} bitmap {id} states a payload that does not begin with a JPEG frame \
+                 header; its first bytes are {:02x?}",
+                &image[..image.len().min(4)]
+            ),
+        ));
+    }
+    let (width, height) = jpeg_size(image).ok_or_else(|| {
+        BitmapRefusal::new(
+            "bitmap-jpeg-unreadable",
+            format!("tag {tag_code} bitmap {id}: no frame header states a size"),
+        )
+    })?;
+    let mut decoder = zune_jpeg::JpegDecoder::new(image);
+    let raw = decoder.decode().map_err(|error| {
+        BitmapRefusal::new(
+            "bitmap-jpeg-unreadable",
+            format!("tag {tag_code} bitmap {id}: the JPEG did not decode ({error:?})"),
+        )
+    })?;
+    let count = width as usize * height as usize;
+    if count == 0 || raw.len() % count != 0 {
+        return Err(BitmapRefusal::new(
+            "bitmap-jpeg-unreadable",
+            format!(
+                "tag {tag_code} bitmap {id}: {width}x{height} states {count} texels, but the decoder \
+                 produced {} bytes",
+                raw.len()
+            ),
+        ));
+    }
+    let components = raw.len() / count;
+    let mut pixels = Vec::with_capacity(count);
+    for index in 0..count {
+        let at = index * components;
+        pixels.push(match components {
+            1 => [raw[at], raw[at], raw[at], 255],
+            3 => [raw[at], raw[at + 1], raw[at + 2], 255],
+            4 => [raw[at], raw[at + 1], raw[at + 2], raw[at + 3]],
+            other => {
+                return Err(BitmapRefusal::new(
+                    "bitmap-jpeg-unreadable",
+                    format!("tag {tag_code} bitmap {id}: {other} colour components per texel"),
+                ))
+            }
+        });
+    }
+    if let Some(alpha) = alpha {
+        if !alpha.is_empty() {
+            if alpha.len() != count {
+                return Err(BitmapRefusal::new(
+                    "bitmap-alpha-length",
+                    format!(
+                        "tag 35 bitmap {id}: the alpha plane holds {} bytes for {count} texels",
+                        alpha.len()
+                    ),
+                ));
+            }
+            for (pixel, value) in pixels.iter_mut().zip(alpha) {
+                pixel[3] = value;
+            }
+        }
+    }
+    Ok(Bitmap {
+        id,
+        format: 5,
+        width,
+        height,
+        pixels,
+        colormap: "packed",
+    })
+}
+
 /// Decode `DefineBitsLossless` (20) or `DefineBitsLossless2` (36).
 pub fn decode(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
+    if matches!(tag_code, 6 | 21 | 35) {
+        return decode_jpeg(tag_code, body);
+    }
     if tag_code != 20 && tag_code != 36 {
         return Err(BitmapRefusal::new(
             "bitmap-tag-unimplemented",
@@ -427,8 +586,16 @@ mod tests {
     }
 
     #[test]
-    fn a_tag_that_is_not_lossless_is_refused_by_name() {
-        let refusal = decode(21, &[0u8; 8]).expect_err("tag 21 is a JPEG");
+    fn a_jpeg_tag_without_a_jpeg_payload_is_refused_by_name() {
+        // Tag 21 states image bytes after the id; zero bytes are neither a JPEG frame header nor a
+        // PNG signature, so the body is refused rather than carried as a stand-in colour.
+        let refusal = decode(21, &[0u8; 8]).expect_err("zero bytes are not a JPEG");
+        assert_eq!(refusal.code, "bitmap-format-unimplemented");
+    }
+
+    #[test]
+    fn a_tag_that_is_not_a_bitmap_is_refused_by_name() {
+        let refusal = decode(2, &[0u8; 8]).expect_err("tag 2 is a shape definition");
         assert_eq!(refusal.code, "bitmap-tag-unimplemented");
     }
 

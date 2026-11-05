@@ -84,6 +84,37 @@ pub fn paint_frame_bitmaps(
     out
 }
 
+/// **Draw a frame's texel rows into the picture the cells painted.** Each row names a carried bitmap
+/// and the cell rectangle it covers; a row whose block the frame does not carry is skipped, because
+/// there is nothing to draw rather than a colour to invent.
+pub fn paint_cell_bitmaps(
+    picture: &mut Picture,
+    frame: &CellFrame,
+    cell_w: u32,
+    cell_h: u32,
+) -> Painted {
+    let blocks = texels_in(frame);
+    let mut out = Painted::default();
+    for place in &frame.texels {
+        let Some(block) = blocks.iter().find(|block| block.id == place.id) else {
+            continue;
+        };
+        let painted = paint_texels(
+            picture,
+            block,
+            place.col * cell_w,
+            place.row * cell_h,
+            place.cols * cell_w,
+            place.rows * cell_h,
+        );
+        if painted > 0 {
+            out.regions += 1;
+            out.pixels += painted;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -765,3 +765,125 @@ pub fn by_depth(placements: &[Placement]) -> Vec<Placement> {
     depths.sort_by_key(|placement| placement.depth);
     depths
 }
+
+/// **One action record with the frame and character it belongs to.** The survey keeps records as
+/// `(tag, bytes)` in stream order, which loses the two facts execution needs: which frame a
+/// `DoAction` lands on, and which character a `DoInitAction` initialises.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScriptRecord {
+    /// 12 (`DoAction`) or 59 (`DoInitAction`).
+    pub tag: u16,
+    /// The character a `DoInitAction` initialises; `None` for a root `DoAction`.
+    pub character: Option<u16>,
+    /// The frame the record lands on, zero-based: the number of `ShowFrame` records before it.
+    pub frame: u32,
+    /// The record's bytes, exactly as the stream states them.
+    pub bytes: Vec<u8>,
+}
+
+/// The movie's scripts and its frame labels, in stream order.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Scripts {
+    pub records: Vec<ScriptRecord>,
+    /// `(label, frame)` rows from tag 43 (`FrameLabel`), the frame being the one the label names.
+    pub labels: Vec<(String, u32)>,
+}
+
+/// **Read the movie's behaviour and its labels in one pass.** A `FrameLabel` names the frame the
+/// movie has reached — the number of `ShowFrame` records before it — so the label table and the
+/// script table are the same walk, and neither can drift from the other.
+pub fn scripts(tags: &[Tag], body: &[u8]) -> Scripts {
+    let mut scripts = Scripts::default();
+    let mut frame = 0u32;
+    for tag in tags {
+        let end = tag.at + tag.length;
+        if end > body.len() {
+            break;
+        }
+        let slice = &body[tag.at..end];
+        match tag.code {
+            1 => frame += 1,
+            12 if !slice.is_empty() => scripts.records.push(ScriptRecord {
+                tag: 12,
+                character: None,
+                frame,
+                bytes: slice.to_vec(),
+            }),
+            59 if slice.len() >= 3 => scripts.records.push(ScriptRecord {
+                tag: 59,
+                character: Some(u16::from_le_bytes([slice[0], slice[1]])),
+                frame,
+                bytes: slice.to_vec(),
+            }),
+            43 => {
+                if let Some(nul) = slice.iter().position(|byte| *byte == 0) {
+                    if let Ok(name) = std::str::from_utf8(&slice[..nul]) {
+                        if !name.is_empty() {
+                            scripts.labels.push((name.to_string(), frame));
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    scripts
+}
+
+#[cfg(test)]
+mod script_tests {
+    use super::*;
+
+    /// One tag: `(code, body)` at the offset the previous tag ended on.
+    fn tags_of(rows: &[(u16, &[u8])]) -> (Vec<u8>, Vec<Tag>) {
+        let mut body = Vec::new();
+        let mut tags = Vec::new();
+        for (code, payload) in rows {
+            let at = body.len();
+            let word = (code << 6) | payload.len() as u16;
+            body.extend_from_slice(&word.to_le_bytes());
+            body.extend_from_slice(payload);
+            tags.push(Tag {
+                code: *code,
+                length: payload.len(),
+                at: at + 2,
+            });
+        }
+        (body, tags)
+    }
+
+    #[test]
+    fn a_label_names_the_frame_the_movie_has_reached() {
+        let (body, tags) = tags_of(&[
+            (12, &[0x07, 0x00]),
+            (1, &[]),
+            (43, b"loop\0"),
+            (12, &[0x06, 0x00]),
+            (1, &[]),
+        ]);
+        let scripts = scripts(&tags, &body);
+        assert_eq!(scripts.labels, vec![("loop".to_string(), 1)]);
+        assert_eq!(scripts.records.len(), 2);
+        assert_eq!(scripts.records[0].frame, 0);
+        assert_eq!(scripts.records[0].tag, 12);
+        assert_eq!(scripts.records[1].frame, 1);
+    }
+
+    #[test]
+    fn a_do_init_action_names_its_character_and_keeps_its_record_whole() {
+        let record = [0x34, 0x12, 0x07, 0x00];
+        let (body, tags) = tags_of(&[(59, &record)]);
+        let scripts = scripts(&tags, &body);
+        assert_eq!(scripts.records.len(), 1);
+        assert_eq!(scripts.records[0].character, Some(0x1234));
+        assert_eq!(scripts.records[0].bytes, record);
+    }
+
+    #[test]
+    fn an_empty_label_and_a_zero_length_record_are_not_rows() {
+        let (body, tags) = tags_of(&[(43, b"\0"), (12, &[]), (1, &[])]);
+        let scripts = scripts(&tags, &body);
+        assert!(scripts.labels.is_empty());
+        assert!(scripts.records.is_empty());
+    }
+}

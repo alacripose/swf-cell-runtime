@@ -8,6 +8,7 @@ planet-aead = { path = "../planet-aead" }
 planet-package = { path = "../planet-package" }
 planet-shell-ledger = { path = "../planet-shell-ledger" }
 flate2 = "1"
+zune-jpeg = "0.4"
 
 [dev-dependencies]
 # The end-to-end test paints the imported package through the client's own path, so "the frames

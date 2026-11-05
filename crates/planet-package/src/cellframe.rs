@@ -409,6 +409,20 @@ impl MapView {
 }
 
 /// One frame, as declared. [`CellFrame::parse`] is the only constructor and it checks every field.
+/// One cell rectangle drawn from a carried bitmap.
+///
+/// A `fill` row names only a paper role, so it cannot say that a rectangle is a bitmap. This row
+/// carries the character id and the rectangle, which is what lets a client draw the file's own pixels
+/// instead of the colour standing in for them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TexelPlacement {
+    pub id: u16,
+    pub col: u32,
+    pub row: u32,
+    pub cols: u32,
+    pub rows: u32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct CellFrame {
     /// The frame's id — and the row id the package names it by.
@@ -425,6 +439,8 @@ pub struct CellFrame {
     pub map: Option<MapView>,
     pub fills: Vec<Fill>,
     pub runs: Vec<Run>,
+    /// Cells whose art is a carried bitmap, in paint order.
+    pub texels: Vec<TexelPlacement>,
     /// The role words this frame was read against.
     pub vocabulary: Vocabulary,
     /// The colour roles this frame's vocabulary section declared, with their RGB.
@@ -612,6 +628,7 @@ impl CellFrame {
         let mut pitch: Option<f64> = None;
         let mut fills: Vec<Fill> = Vec::new();
         let mut runs: Vec<Run> = Vec::new();
+        let mut texels: Vec<TexelPlacement> = Vec::new();
 
         for (index, line) in lines.iter().enumerate().skip(2) {
             let number = at(index);
@@ -647,6 +664,34 @@ impl CellFrame {
                             row: format!(
                                 "`fill` is `fill<TAB>col<TAB>row<TAB>cols<TAB>paper` with a positive \
                                  count and a declared paper role, found {trimmed:?}"
+                            ),
+                        }),
+                    }
+                }
+                ["texel", id, col, row, wide, tall] => {
+                    match (
+                        id.parse::<u16>(),
+                        number_of(col),
+                        number_of(row),
+                        number_of(wide),
+                        number_of(tall),
+                    ) {
+                        (Ok(id), Some(col), Some(row), Some(cols), Some(rows))
+                            if cols > 0 && rows > 0 =>
+                        {
+                            texels.push(TexelPlacement {
+                                id,
+                                col,
+                                row,
+                                cols,
+                                rows,
+                            })
+                        }
+                        _ => problems.refuse(Refusal::CellframeRow {
+                            line: number,
+                            row: format!(
+                                "`texel` is `texel<TAB>character<TAB>col<TAB>row<TAB>cols<TAB>rows` \
+                                 with a positive rectangle, found {trimmed:?}"
                             ),
                         }),
                     }
@@ -1052,6 +1097,7 @@ impl CellFrame {
             map,
             fills,
             runs,
+            texels,
             vocabulary,
             colours,
             audio,

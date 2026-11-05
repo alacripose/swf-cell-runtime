@@ -69,6 +69,13 @@ pub enum Refusal {
         limit: usize,
         found: usize,
     },
+    /// A `code` frame admitted at mount whose payload the program reader refuses. The code is the
+    /// program reader's own, carried through unchanged (`program-header`, `program-version`, ...),
+    /// plus `program-encoding` when the payload is not UTF-8.
+    Program {
+        code: &'static str,
+        message: String,
+    },
     FrameKindReserved {
         kind: &'static str,
     },
@@ -202,6 +209,7 @@ impl Refusal {
             Refusal::FrameDigest { .. } => "frame-digest",
             Refusal::PackagePayloadLimit { .. } => "package-payload-limit",
             Refusal::FrameKindReserved { .. } => "frame-kind-reserved",
+            Refusal::Program { code, .. } => code,
             Refusal::MountSequence { .. } => "mount-sequence",
             Refusal::SurfaceRow { .. } => "surface-row",
             Refusal::SurfaceField { .. } => "surface-field",
@@ -258,8 +266,9 @@ impl Refusal {
                 format!("payload {found} exceeds the {limit}-byte cap")
             }
             Refusal::FrameKindReserved { kind } => {
-                format!("kind {kind:?} is reserved; it packs and is refused at mount until a reader exists")
+                format!("kind {kind:?} is not the kind this path mounts")
             }
+            Refusal::Program { message, .. } => message.clone(),
             Refusal::MountSequence { previous, found } => {
                 format!("mount sequence {found} does not follow {previous}")
             }

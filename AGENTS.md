@@ -276,3 +276,84 @@ that removes a named state, store, command or check to make the diff smaller is 
 evidence and may not be the only command in an exit test (`tree-inspection-as-evidence`). The
 exit test names the artifact it read and the check that can fail: an import, a run, a gate, a
 health check, a test.
+
+## 17. Formats: upgraded and legacy
+
+This project carries formats at their own revisions, and the audit tools inventory them rather than
+trusting a summary: `scan_drives_reaudit.py` in `secure_shell_v2` reads dotted schema identifiers and
+package magics across every project, and its register is checked rather than described.
+
+Read here on 2026-11-04 under `C:\Users\ala\Documents\testport1` (head `141bb5d`):
+
+- identifiers: `shploingus.cellframe/1`x74, `shploingus.cells/1`x46, `surface.mount/2`x35, `dl-enclave.surface/1`x34, `shploingus.recipe/3`x27, `doi.org/10`x24, `openlock.addons/2`x18, `secure-shell.ingest/1`x18, `civilian.axis-cells/1`x15, `secure-shell.admission/1`x14, `ensouled.frame/1`x13, `minecraft.cua-action/1`x13
+- magics: `V4PKG001`x9, `SHPKG002`x3, `SHPKG003`x2, `V4PKG002`x2, `SHPKG009`x1
+
+Upgraded versus legacy, by family:
+
+  - `dl-enclave.shell`: newest `dl-enclave.shell/2`, older `dl-enclave.shell/1`
+  - `dl-enclave.surface`: newest `dl-enclave.surface/2`, older `dl-enclave.surface/0`, `dl-enclave.surface/1`
+  - `secure-shell.served`: newest `secure-shell.served/2`, older `secure-shell.served/0`, `secure-shell.served/1`
+  - `shploingus.cellframe`: newest `shploingus.cellframe/1`, older `shploingus.cellframe/0`
+  - `shploingus.cells`: newest `shploingus.cells/1`, older `shploingus.cells/0`
+  - `shploingus.receipt`: newest `shploingus.receipt/2`, older `shploingus.receipt/0`, `shploingus.receipt/1`
+  - `shploingus.recipe`: newest `shploingus.recipe/33`, older `shploingus.recipe/1`, `shploingus.recipe/2`, `shploingus.recipe/3`, `shploingus.recipe/4`
+  - `surface.mount`: newest `surface.mount/2`, older `surface.mount/1`
+  - `surface.patch`: newest `surface.patch/2`, older `surface.patch/1`
+
+A legacy value is evidence to read, never a value to convert silently: an older frame is refused by
+name, and `dl-enclave` §1 and §3 own that rule for this family.
+
+## 18. Status to the shell connection
+
+This project's connection state, from commands on 2026-11-04, not from its own README:
+
+| Question | Answer |
+|---|---|
+| Does a running unit, admitted package or drill step name this project? | `absent` |
+| Evidence | no admitted package, running unit or drill step names this project |
+| Layers this project keeps | `tools`, `docs` |
+
+`held` here means the named command produced the named result. `absent` means nothing proved it yet;
+it is not a judgement about the project's quality, and it changes only when a command changes it.
+
+## 19. Resynthesizing this file
+
+This section was appended by `secure_shell_v2/tools/resynth_agents.py`, which refuses
+`agents-authority-trimmed` rather than write a file that lost a prior line. A resynthesis of this
+project adds: its formats at their revisions, its connection state, and its conventions as the file
+already states them. It does not delete, re-word or "tidy" an existing rule; a stale claim is
+superseded by a dated line beside it.
+
+## 19. Code-frame admission and the movie analysis scope (2026-11-05)
+
+§12 above says `kind code` is refused at mount until the shell rules on admission, and §1.1 restricted
+`inputs/` to `inputs/swf1.swf`. The owner ruled on both, in these words:
+
+> "Admit code frames now: change §12 with a dated line and a ticket, let mount carry and the client
+> execute the imported programs, and report what the script did"
+
+> "Running from any working directory must find and report the package it actually used:
+> cwd-independent resolution, an explicit root option, and the resolved paths and counts printed"
+
+> "you are allowed to analyze the swfs in the directory to lower functionality"
+
+The §12 refusal stays written above; this section supersedes it, and
+`tickets/TICKET-0081-swf-runs.md` carries the change. Admission is concrete: `planet_package::mount`
+reads a code payload with `Program::parse` and issues a receipt naming the program with `windows 0`;
+`CellMount::adopt_code` mounts one and keeps it; the window executes every program a package carries,
+in package order, and prints what it did. A code payload that is not a program is refused with the
+program reader's own code, so a declaration or a truncated artifact is never mounted as behaviour.
+
+The root resolution is `planet_client::root::resolve`: `--root`, `PLANET_ROOT`, the executable's
+`target` tree, then the working directory. The window prints the resolved root, the package and the
+counts it used, and each import writes its own `generated/<id>/` directory, so two movies never share
+a frame set and a run started elsewhere reports the package it actually read.
+
+The analysis scope widens for lowering, and only for lowering: the movie files in `inputs/` may be
+read to lower their behaviour. What may be written down does not widen — source bytes, names and
+tables stay out of tickets, commits and reports, which carry counts and refusal codes only.
+
+**What is still not done, by name:** `avm1-control-flow`. The imported movie's action records use
+`push`, `set-variable`, `jump`, `if`, `call-function` and `goto-label`; the canonical cell program is
+linear and states none of them, so its lowered programs carry `op end` and the timeline runs on the
+clock alone. The raw action records travel beside each program in the artifact table.

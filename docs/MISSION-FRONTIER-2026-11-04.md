@@ -27,7 +27,7 @@ Status words are the implementation facts `AGENTS.md` §3 allows: `present`, `no
 | CUA driver node bot control proof | `not-implemented` | no node-side client, no headless witness path (questions 156–180) |
 | Secure shell v2 civilian system 1 model | `blocked` | upstream dependency; what this example must prove is not yet written down (questions 181–192) |
 | Legacy formats and other games | `not-implemented` | only the one movie is authorized under `AGENTS.md` §1.1; fixtures for other games need a ruling (questions 193–206) |
-| Drag-and-drop importer | `not-implemented` | no entry surface; copy/refuse rules for a dropped file are undefined (questions 202–204) |
+| Drag-and-drop importer | `present` | `window` handles `DroppedFile`: a `.swf` is imported by the sibling `swf-import` into `generated/<id>/`, mounted and swapped in; anything else is refused `drop-not-swf`; the file is read, never moved. Questions 202–204 are answered by `tickets/TICKET-0081-swf-runs.md` |
 | MCP surface | `not-implemented` | `mcp_surface` check passes by naming the rule; the surface itself is absent (questions 207–216) |
 | Training-format research refusal | `not-implemented` | no ratchet line requires a research record before a format is adopted (questions 217–220) |
 

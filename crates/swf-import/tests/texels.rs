@@ -35,20 +35,20 @@ fn picture(width: u32, height: u32) -> Picture {
 fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
     println!("headless true window never opened — evidence about the package, not a client witness");
     let root = root();
-    let input = root.join("inputs").join("swf1.swf");
+    let input = root.join("inputs").join("swf4.swf");
     if !input.is_file() {
-        eprintln!("absent: inputs/swf1.swf is not in this checkout, so nothing was proved");
+        eprintln!("absent: inputs/swf4.swf is not in this checkout, so nothing was proved");
         return;
     }
     let generated = root.join("generated");
     std::fs::create_dir_all(&generated).expect("generated/ is writable");
-    let package = generated.join("swf1-texels.pkg");
+    let package = generated.join("swf4-texels.pkg");
     let ledger = generated.join("mount-ledger-texels.tsv");
     let output = Command::new(env!("CARGO_BIN_EXE_swf-import"))
         .arg(&input)
         .arg(&package)
         .arg(&ledger)
-        .arg("swf1")
+        .arg("swf4")
         .output()
         .expect("the importer binary runs");
     assert!(output.status.success(), "the importer refused the real package");
@@ -73,21 +73,14 @@ fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
             refused.push(fields[3].to_string());
         }
     }
-    assert_eq!(
-        source_digests.len(),
-        16,
-        "sixteen lossless payloads decode to texels; the importer printed {}",
-        source_digests.len()
-    );
-    assert_eq!(
-        refused.len(),
-        2,
-        "the two JPEG-tag bitmaps stay counted and refused, not faked: {refused:?}"
-    );
-    assert!(
-        refused.iter().all(|code| code == "bitmap-tag-unimplemented"),
-        "the JPEG refusal is named: {refused:?}"
-    );
+    // **The four placed cards are the payloads that must decode.** swf4 states them as JPEG bitmaps,
+    // which this reader decodes; a placed card that did not decode would be named here, not faked.
+    for id in [1348u16, 1353, 1358, 1362] {
+        assert!(
+            source_digests.contains_key(&id),
+            "bitmap {id} is placed by the frame, so its payload must decode; refusals: {refused:?}"
+        );
+    }
 
     // What the package carries, read back through the grammar and the texel codec.
     let document =
@@ -108,7 +101,12 @@ fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
         carried.len(),
         frame.artifacts.len()
     );
-    assert_eq!(carried.len(), 16, "the package carries sixteen texel blocks");
+    let placed: Vec<u16> = frame.texels.iter().map(|place| place.id).collect();
+    assert_eq!(
+        carried.iter().map(|block| block.id).collect::<Vec<_>>(),
+        placed,
+        "a frame carries exactly the blocks its own texel rows place"
+    );
 
     for block in &carried {
         assert_eq!(
@@ -194,8 +192,16 @@ fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
         "the drawn region is pixel art ({} colours), not one mean colour",
         colours.len()
     );
+    // **Exact, not capped.** `distinct_colours` stops counting at 4096 for reporting; a photograph
+    // can hold more, so the containment is checked against every opaque payload pixel instead.
+    let payload: BTreeSet<[u8; 4]> = first
+        .pixels
+        .iter()
+        .copied()
+        .filter(|pixel| pixel[3] != 0)
+        .collect();
     assert!(
-        colours.len() <= first.distinct_colours(),
+        colours.is_subset(&payload),
         "a render cannot invent colours the payload does not hold"
     );
 }

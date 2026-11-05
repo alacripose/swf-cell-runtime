@@ -4,7 +4,11 @@
 //! opcode, a truncated field, or a push value whose framing does not add up. A refusal names the byte
 //! offset and the opcode number, so a gap is measured rather than silently skipped.
 //!
-//! What it is not: an interpreter. It decodes and canonicalises; execution is the program lane's.
+//! [`vm`] is the executor: it runs the decoded instructions with a stack, variables, functions and
+//! control flow, bounded by a step budget, and answers what the timeline does. Decoding refuses a
+//! record by name; execution refuses an operation the model does not reach, and says so.
+
+pub mod vm;
 
 /// The opcodes this reader decodes, with the plan's names. A code outside this table is refused
 /// `avm1-opcode-unimplemented` with its number, never no-opped.
@@ -232,6 +236,34 @@ pub fn canonical(instructions: &[Instruction]) -> String {
         ));
     }
     text
+}
+
+/// **Lower one action record to the cell-program grammar the client executes.** `canonical` above
+/// keeps every instruction as this crate read it; this function **runs** the record through
+/// [`vm::execute`] and writes the decision the script reached as `shploingus.cellprogram` rows, so a
+/// package carries behaviour a client performs rather than a dump only this crate reads.
+///
+/// **Mapped, not guessed.** Only what the script decided is written: a tick it moved to, a play state
+/// it set, a sound it announced. A record that decides nothing produces `op end`; the raw action
+/// record stays in the artifact table beside the program, so nothing is lost and nothing is invented.
+/// The returned count is how many instructions the lowering did not carry as rows — for an executed
+/// root record, none; for a character init record (`DoInitAction`), all of them, because a sprite's
+/// own clip is not modelled here and pretending its `goto` moved the root would be a false playback.
+pub fn cell_program(
+    id: &str,
+    tag: u16,
+    instructions: &[Instruction],
+    movie: &vm::Movie,
+) -> (String, usize) {
+    if tag == 59 {
+        // A character's init script runs against that character's clip. The clip model is not built,
+        // so the record is carried raw and stated unmapped rather than applied to the root timeline.
+        let mut text = String::from("shploingus.cellprogram\nversion\t1\n");
+        text.push_str(&format!("program\t{id}\nop\tend\n"));
+        return (text, instructions.len());
+    }
+    let outcome = vm::execute(tag, instructions, movie);
+    (outcome.as_program(id), 0)
 }
 
 #[cfg(test)]

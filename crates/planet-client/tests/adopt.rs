@@ -70,12 +70,32 @@ fn two_distinct_packages_take_two_sequence_positions() {
 }
 
 #[test]
-fn a_code_frame_is_refused_and_nothing_is_adopted() {
-    let frame = Frame::new(Kind::Code, document("content-main").as_bytes()).expect("a code frame");
+fn a_code_frame_is_adopted_as_a_program() {
+    let text = "shploingus.cellprogram\nversion\t1\nprogram\tcode-alpha\nop\tstop\nop\tend\n";
+    let frame = Frame::new(Kind::Code, text.as_bytes()).expect("a code frame");
     let mut mount = CellMount::new();
-    let refusal = mount.adopt(&frame.encode(), 1).expect_err("code is reserved");
-    assert_eq!(refusal.code(), "frame-kind-reserved");
-    assert!(mount.adopted().is_empty());
+    {
+        let program = mount.adopt_code(&frame.encode(), 1).expect("code is admitted");
+        assert_eq!(program.id, "code-alpha");
+        assert_eq!(program.ops.len(), 2, "the stop and the end");
+    }
+    assert_eq!(mount.programs().len(), 1);
+    assert!(mount.adopted().is_empty(), "a program is not a declaration");
+    let receipt = &mount.code_receipts()[0];
+    assert_eq!(receipt.surface, "code-alpha");
+    assert_eq!(receipt.windows, 0, "a program binds no window");
+    assert_eq!(receipt.sequence, 1);
+    assert_eq!(receipt.state, "loaded");
+
+    let again = mount.adopt_code(&frame.encode(), 99).expect("a retry answers the first");
+    assert_eq!(again.id, "code-alpha");
+    assert_eq!(mount.programs().len(), 1, "the same bytes adopt once");
+
+    let decl = declaration("content-main");
+    let refusal = mount
+        .adopt_code(&decl.encode(), 2)
+        .expect_err("a declaration is not a program");
+    assert_eq!(refusal.code(), "frame-kind");
 }
 
 #[test]

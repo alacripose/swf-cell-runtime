@@ -96,7 +96,16 @@ fn main() -> ExitCode {
     if lowerings.is_empty() {
         return abort_stream(stream, "timeline-empty");
     }
+    // **The movie's behaviour, read in the same walk as its labels.** A `goto-label` resolves only
+    // against a label the file carries, and a frame index only against the timeline's own length, so
+    // the executor cannot invent a target the movie never states.
+    let scripts = swf_import::placement::scripts(&tags, &header.body);
+    let movie = swf_import::avm1::vm::Movie {
+        frames: timeline.len() as u32,
+        labels: scripts.labels.clone(),
+    };
     let mut lowering = lowerings.remove(0);
+    lowering.movie = movie.clone();
     let shown_frame = 1usize;
     lowering.refused = timeline[0].unreadable.len();
     lowering.tolerated = timeline[0].tolerated;
@@ -311,6 +320,31 @@ fn main() -> ExitCode {
             println!("audio_events {}", events.len());
             let script_bytes: usize = inventory.actions.iter().map(|(_, bytes)| bytes.len()).sum();
             println!("script_records {} bytes {}", inventory.actions.len(), script_bytes);
+            println!("script_labels {}", scripts.labels.len());
+            let root = scripts.records.iter().filter(|record| record.tag == 12).count();
+            let init = scripts.records.iter().filter(|record| record.tag == 59).count();
+            println!("script_frames root {root} init {init}");
+            if let Some(boot) = scripts.records.iter().find(|record| record.tag == 12) {
+                match swf_import::avm1::vm::execute_record(boot.tag, &boot.bytes, &movie) {
+                    Ok(outcome) => {
+                        println!(
+                            "script_boot frame {} tick {:?} playing {:?} sounds {:?} steps {}",
+                            boot.frame,
+                            outcome.tick,
+                            outcome.playing,
+                            outcome.sounds,
+                            outcome.steps
+                        );
+                        for (code, message) in &outcome.refusals {
+                            println!("script_refusal {code} {message}");
+                        }
+                    }
+                    Err(refusal) => println!(
+                        "script_boot refused {} {}",
+                        refusal.code, refusal.message
+                    ),
+                }
+            }
             let mut op_counts: std::collections::BTreeMap<u8, usize> = Default::default();
             let mut refused_records = 0usize;
             let mut records = 0usize;

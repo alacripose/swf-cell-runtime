@@ -147,6 +147,14 @@ pub struct Cell {
 /// What the display list lowered to, and every fact about what it could not lower.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Lowering {
+    /// **The movie a root action record is executed against**: its frame count and its labels. It
+    /// travels with the lowering so the emitter can run the boot record without another parameter;
+    /// `Default` is an empty movie, which is what every frame-document test wants.
+    pub movie: crate::avm1::vm::Movie,
+    /// **The cells a carried bitmap draws**, as `(character, col, row, cols, rows)` in paint order.
+    /// A cell row names a paper; this names the bitmap, so the client can draw the file's own pixels
+    /// instead of the colour standing in for them.
+    pub texels: Vec<(u16, u32, u32, u32, u32)>,
     /// The draws that fit the stage, in depth order. One row per run: a run of one paper is one
     /// `fill`, so a stage-wide shape costs a row rather than a cell per pixel of it.
     pub cells: Vec<Cell>,
@@ -502,6 +510,19 @@ fn rasterise(
         let row0 = ((min_y / cell_h).floor()).max(0.0) as u32;
         let col1 = (((max_x / cell_w).ceil()) as i64).clamp(0, cols as i64 - 1) as u32;
         let row1 = (((max_y / cell_h).ceil()) as i64).clamp(0, rows as i64 - 1) as u32;
+        // **A bitmap fill is a picture, and the frame says where it goes.** The rectangle is the same
+        // one the cells cover; naming it per region is what lets the client draw the carried texels.
+        if let Some(character) = region.fill.texel() {
+            let wide = col1.saturating_sub(col0) + 1;
+            let tall = row1.saturating_sub(row0) + 1;
+            let known = lowering
+                .texels
+                .iter()
+                .any(|(id, c, r, w, h)| *id == character && *c == col0 && *r == row0 && *w == wide && *h == tall);
+            if !known {
+                lowering.texels.push((character, col0, row0, wide, tall));
+            }
+        }
         for row in row0..=row1 {
             for col in col0..=col1 {
                 let mut hits = 0;
@@ -730,7 +751,13 @@ pub fn frame_document(
     let mut audio_section = String::new();
     // **The bitmaps' own pixels.** One artifact per decoded payload, named by its character, so a
     // client reads the same texels the importer decoded instead of a colour standing in for them.
-    for bitmap in bitmaps {
+    // **Only what this frame places.** A library bitmap no `texel` row draws is not carried: a movie
+    // with a large library otherwise overflows the frame document's own byte ceiling with blocks
+    // nothing paints. The unused ones stay counted as unused in the inventory's media line.
+    for bitmap in bitmaps
+        .iter()
+        .filter(|bitmap| lowering.texels.iter().any(|(id, _, _, _, _)| *id == bitmap.id))
+    {
         artifact_rows.push_str(&artifact_row(&bitmap.artifact_path(), &bitmap.encode()));
     }
     if !sounds.is_empty() {
@@ -780,13 +807,30 @@ pub fn frame_document(
     // **The root's own script, carried the same way its sounds are.** One artifact row per action
     // record, named by its position and the tag it came on, with its digest and its bytes: a client
     // can then say the package holds this script, and executing it is the code lane's decision.
+    // **Only the first root `DoAction` is executed.** It is the record a player runs at load; later
+    // frame records and character init records are carried raw, because applying a later frame's
+    // decision to frame one would be a playback the file never stated.
+    let mut booted = false;
     for (index, (code, bytes)) in actions.iter().enumerate() {
         let path = format!("script/action-{}-tag{code}.bin", index + 1);
         artifact_rows.push_str(&artifact_row(&path, bytes));
-        // The same record, lowered: a canonical program the lane can execute. A record the
-        // decoder refuses still travels raw above, so the loss is never silent.
+        // The same record, lowered to the **cell-program grammar** a client executes. The raw
+        // action record above stays beside it, so an instruction with no lowered row is not a
+        // silent loss: the artifact table still carries the record, and `cell_program` counted how
+        // many instructions it did not carry.
         if let Ok(instructions) = crate::avm1::lower(*code, bytes) {
-            let program = crate::avm1::canonical(&instructions);
+            let id = format!("tag{code}-{}", index + 1);
+            let executed = *code == 12 && !booted;
+            if executed {
+                booted = true;
+            }
+            let (program, _lowered) = if executed {
+                crate::avm1::cell_program(&id, *code, &instructions, &lowering.movie)
+            } else {
+                let mut text = String::from("shploingus.cellprogram\nversion\t1\n");
+                text.push_str(&format!("program\t{id}\nop\tend\n"));
+                (text, instructions.len())
+            };
             let program_path = format!("script/program-{}-tag{code}.txt", index + 1);
             artifact_rows.push_str(&artifact_row(&program_path, program.as_bytes()));
         }
@@ -891,6 +935,11 @@ fn drawing_document(
             cols = cell.cols,
             paper = cell.paper
         ));
+    }
+    // The bitmap rectangles follow the cells: the picture is drawn in cells, and the runs above are
+    // the file's own pixels. A frame with no bitmap fill states no `texel` row.
+    for (id, col, row, cols, rows) in lowering.texels.iter().take(MAX_CELLS as usize) {
+        doc.push_str(&format!("texel\t{id}\t{col}\t{row}\t{cols}\t{rows}\n"));
     }
     doc
 }

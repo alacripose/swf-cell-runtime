@@ -96,17 +96,27 @@ fn a_refused_mount_leaves_no_entry() {
 }
 
 #[test]
-fn a_code_frame_leaves_no_entry() {
+fn a_code_frame_lands_one_entry() {
     let dir = scratch("code");
     let path = dir.join("ledger.tsv");
     let mut ledger = Ledger::new();
-    let frame = Frame::new(Kind::Code, surface_document("content-main").as_bytes()).unwrap();
+    let text = "shploingus.cellprogram\nversion\t1\nprogram\tcode-alpha\nop\tend\n";
+    let frame = Frame::new(Kind::Code, text.as_bytes()).unwrap();
 
-    let refused = mount_and_record(&frame, "alpha-shell", 1, 0, 0, &mut ledger, &path, 0)
-        .expect_err("a code frame is reserved");
-    assert_eq!(refused.code(), "frame-kind-reserved");
-    assert!(!path.exists());
-    assert_eq!(ledger.head_seq(), 0);
+    mount_and_record(&frame, "code-alpha", 1, 0, 0, &mut ledger, &path, 0)
+        .expect("an admitted code frame is recorded");
+    assert!(path.exists(), "the receipt landed");
+    assert_eq!(ledger.head_seq(), 1);
+
+    // A code payload that is not a program still leaves nothing behind.
+    let refused_path = dir.join("refused.tsv");
+    let mut refused_ledger = Ledger::new();
+    let picture = Frame::new(Kind::Code, surface_document("content-main").as_bytes()).unwrap();
+    let refused = mount_and_record(&picture, "alpha-shell", 1, 0, 0, &mut refused_ledger, &refused_path, 0)
+        .expect_err("a surface is not a program");
+    assert_eq!(refused.code(), "program-header");
+    assert!(!refused_path.exists());
+    assert_eq!(refused_ledger.head_seq(), 0);
 }
 
 #[test]

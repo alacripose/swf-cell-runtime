@@ -25,6 +25,7 @@ pub mod playback;
 pub mod present;
 pub mod picture;
 pub mod render;
+pub mod root;
 pub mod scene;
 pub mod texel;
 pub mod script;

@@ -456,7 +456,7 @@ pub fn survey(header: &Header, tags: &[Tag]) -> Result<Inventory, Refusal> {
                         ),
                     ));
                 }
-                if code == 20 || code == 36 {
+                if matches!(code, 6 | 20 | 21 | 35 | 36) {
                     let end = tag.at + tag.length.min(body.len().saturating_sub(tag.at));
                     match crate::bitmap::decode(code, &body[tag.at..end]) {
                         Ok(bitmap) => inventory.bitmaps.push(bitmap),

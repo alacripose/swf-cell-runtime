@@ -14,6 +14,7 @@
 //! Nothing here reads a package, a frame or a surface: the scene arrives already adopted.
 
 use std::error::Error;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use glyphon::{
@@ -30,6 +31,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
 use planet_package::cadence::TickStream;
+use planet_package::program::Program;
 use planet_package::CellFrame;
 
 use crate::batch::Quad;
@@ -111,6 +113,21 @@ pub struct FrameBatch {
 /// wrapping over the carried length, so every tick has a frame. Nothing here invents one between
 /// carried frames.
 pub type FramePlan = Box<dyn FnMut(&CellFrame) -> Result<FrameBatch, String>>;
+
+/// **One loaded movie, as the loop needs it.** A run swaps this whole value when a file is dropped:
+/// the scene, the carried frames, the plan that draws one, the rate, the programs the code lane
+/// executes and the score, replaced together so no field can describe a different movie than another.
+pub struct Loaded {
+    pub scene: Scene,
+    /// The single-picture batch, for a run with no carried frames.
+    pub quads: Vec<Quad>,
+    pub carried: Vec<CellFrame>,
+    pub plan: Option<FramePlan>,
+    pub fps: f32,
+    pub programs: Vec<Program>,
+    pub router: Option<Router>,
+    pub score: Option<Score>,
+}
 
 struct State {
     window: Arc<Window>,
@@ -304,6 +321,18 @@ impl State {
         self.upload();
     }
 
+    /// **Swap the text the window shows**, for a movie that replaced the one before it. The buffer is
+    /// re-shaped at the surface's own size, exactly as it was when the window opened.
+    fn set_body(&mut self, body: &str) {
+        self.buffer.set_text(
+            &mut self.font_system,
+            body,
+            Attrs::new().family(Family::SansSerif),
+            Shaping::Advanced,
+        );
+        self.buffer.shape_until_scroll(&mut self.font_system, false);
+    }
+
     fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;
@@ -418,6 +447,9 @@ struct App {
     last: std::time::Instant,
     /// Opportunities offered, printed so a run can show the stream rate independently of the tick.
     draws: u64,
+    /// **The drop handler**, when this run has one: a dropped file goes here and answers a whole
+    /// loaded movie. `None` is a run that refuses a drop by name instead of ignoring it.
+    on_drop: Option<Box<dyn Fn(&Path) -> Result<Loaded, String>>>,
 }
 
 impl ApplicationHandler for App {
@@ -467,6 +499,13 @@ impl ApplicationHandler for App {
                     state.window.request_redraw();
                 }
             }
+            // **A dropped file is a whole movie, not a texture.** The handler imports and loads it,
+            // and the answer replaces every field the loop reads together.
+            WindowEvent::DroppedFile(path) => self.dropped(path),
+            WindowEvent::HoveredFile(path) => {
+                eprintln!("drop ready {}", path.display());
+            }
+            WindowEvent::HoveredFileCancelled => eprintln!("drop cancelled"),
             WindowEvent::RedrawRequested => {
                 // **One tick opportunity, as fast as the process is scheduled.** Nothing here waits
                 // for a frame rate: the loop runs until the compositor or the scheduler says stop,
@@ -564,6 +603,74 @@ impl ApplicationHandler for App {
 }
 
 impl App {
+    /// **Replace the whole movie.** A dropped file's import answers a [`Loaded`], and every field the
+    /// loop reads is replaced together so the scene, the frames, the rate, the programs and the score
+    /// cannot describe different movies.
+    fn install(&mut self, loaded: Loaded) {
+        let Loaded {
+            scene,
+            quads,
+            carried,
+            plan,
+            fps,
+            programs,
+            router,
+            score,
+        } = loaded;
+        self.scene = scene;
+        self.quads = quads;
+        self.carried = carried;
+        self.plan = plan;
+        self.stream = TickStream::at_rate(f64::from(fps));
+        self.script = crate::script::Driver::with_programs(programs);
+        self.score = score;
+        self.router = router;
+        self.shown = usize::MAX;
+        self.last = std::time::Instant::now();
+        let body = self.scene.body();
+        if let Some(state) = self.state.as_mut() {
+            state.set_body(&body);
+            state.set_frame(Vec::new());
+            state
+                .window
+                .set_title(&format!("{} — planet client", self.scene.title));
+            state.window.request_redraw();
+        }
+        if let (Some(plan), Some(frame)) = (self.plan.as_mut(), self.carried.first()) {
+            match plan(frame) {
+                Ok(batch) => {
+                    if let Some(state) = self.state.as_mut() {
+                        state.set_frame(batch.quads);
+                    }
+                    self.shown = 0;
+                }
+                Err(why) => eprintln!("frame {} not planned: {why}", frame.id),
+            }
+        }
+    }
+
+    /// **A dropped file goes to the handler, or is refused by name.** The handler is taken out of the
+    /// field for the call so it can answer a `Loaded` that replaces the loop's own state; a refusal
+    /// restores it and leaves the playing movie exactly as it was.
+    fn dropped(&mut self, path: PathBuf) {
+        let Some(handler) = self.on_drop.take() else {
+            eprintln!(
+                "dropped {} refused drop-unhandled: this run has no importer",
+                path.display()
+            );
+            return;
+        };
+        let outcome = handler(&path);
+        self.on_drop = Some(handler);
+        match outcome {
+            Ok(loaded) => {
+                eprintln!("dropped {} loaded", path.display());
+                self.install(loaded);
+            }
+            Err(reason) => eprintln!("dropped {} refused {reason}", path.display()),
+        }
+    }
+
     /// One window event in, one routing decision logged. The router is the same code the headless tests
     /// exercise; this only translates winit's vocabulary into it and prints what came back.
     fn route(&mut self, event: &WindowEvent) {
@@ -656,7 +763,19 @@ pub fn run(scene: Scene) -> Result<(), Box<dyn Error>> {
 /// The batch is projected for the surface's own size by [`crate::present`] — twice, once here and
 /// again on every resize — so a resize never draws a stale projection.
 pub fn run_with_batch(scene: Scene, quads: Vec<Quad>) -> Result<(), Box<dyn Error>> {
-    run_app(scene, quads, None, Vec::new(), None, 0.0, None, None)
+    run_app(
+        Loaded {
+            scene,
+            quads,
+            carried: Vec::new(),
+            plan: None,
+            fps: 0.0,
+            programs: Vec::new(),
+            router: None,
+            score: None,
+        },
+        None,
+    )
 }
 
 /// **Run the window on the movie's cadence.** `frames` are the carried frames in package order and
@@ -668,10 +787,32 @@ pub fn run_with_timeline(
     plan: FramePlan,
     fps: f32,
     router: Option<Router>,
-    script: Option<planet_package::Program>,
+    programs: Vec<Program>,
     score: Option<Score>,
 ) -> Result<(), Box<dyn Error>> {
-    run_app(scene, Vec::new(), router, carried, Some(plan), fps, script, score)
+    run_app(
+        Loaded {
+            scene,
+            quads: Vec::new(),
+            carried,
+            plan: Some(plan),
+            fps,
+            programs,
+            router,
+            score,
+        },
+        None,
+    )
+}
+
+/// **Run the window with a drop handler.** The handler receives the dropped path, imports it and
+/// answers a whole [`Loaded`]; the loop replaces every field it reads with that answer, and a refusal
+/// leaves the movie that was playing untouched.
+pub fn run_with_drops(
+    loaded: Loaded,
+    on_drop: Box<dyn Fn(&Path) -> Result<Loaded, String>>,
+) -> Result<(), Box<dyn Error>> {
+    run_app(loaded, Some(on_drop))
 }
 
 /// Open one window over `scene`, the frame's draw batch and an input router, and run until it closes.
@@ -683,24 +824,40 @@ pub fn run_with_input(
     quads: Vec<Quad>,
     router: Router,
 ) -> Result<(), Box<dyn Error>> {
-    run_app(scene, quads, Some(router), Vec::new(), None, 0.0, None, None)
+    run_app(
+        Loaded {
+            scene,
+            quads,
+            carried: Vec::new(),
+            plan: None,
+            fps: 0.0,
+            programs: Vec::new(),
+            router: Some(router),
+            score: None,
+        },
+        None,
+    )
 }
 
 fn run_app(
-    scene: Scene,
-    quads: Vec<Quad>,
-    router: Option<Router>,
-    carried: Vec<CellFrame>,
-    plan: Option<FramePlan>,
-    fps: f32,
-    script: Option<planet_package::Program>,
-    score: Option<Score>,
+    loaded: Loaded,
+    on_drop: Option<Box<dyn Fn(&Path) -> Result<Loaded, String>>>,
 ) -> Result<(), Box<dyn Error>> {
     let event_loop = EventLoop::new()?;
     // **Poll, not Wait.** The loop's rate is the process's share of the CPU, not a frame clock: a
     // Wait loop would hand the tick rate to whatever the platform decided to wake on, which is the
     // coupling this exists to remove. The package manager converts the resulting time into ticks.
     event_loop.set_control_flow(ControlFlow::Poll);
+    let Loaded {
+        scene,
+        quads,
+        carried,
+        plan,
+        fps,
+        programs,
+        router,
+        score,
+    } = loaded;
     let mut app = App {
         scene,
         quads,
@@ -709,11 +866,12 @@ fn run_app(
         carried,
         plan,
         stream: TickStream::at_rate(f64::from(fps)),
-        script: crate::script::Driver::new(script),
+        script: crate::script::Driver::with_programs(programs),
         score,
         shown: usize::MAX,
         last: std::time::Instant::now(),
         draws: 0,
+        on_drop,
     };
     event_loop.run_app(&mut app)?;
     Ok(())

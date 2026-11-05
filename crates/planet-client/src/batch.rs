@@ -39,6 +39,42 @@ pub struct Batch {
     pub quads: Vec<Quad>,
 }
 
+/// **A painted picture back into rectangles.** One quad per run of one colour in a row, transparent
+/// runs skipped: the picture is what the frame's texels produced, and these are the same pixels in the
+/// form the surface consumes.
+pub fn from_picture(picture: &crate::picture::Picture) -> Vec<Quad> {
+    let mut quads = Vec::new();
+    for y in 0..picture.height {
+        let mut x = 0;
+        while x < picture.width {
+            let Some(pixel) = picture.pixel(x, y) else {
+                break;
+            };
+            let start = x;
+            x += 1;
+            while x < picture.width && picture.pixel(x, y) == Some(pixel) {
+                x += 1;
+            }
+            if pixel[3] == 0 {
+                continue;
+            }
+            quads.push(Quad {
+                x: start,
+                y,
+                w: x - start,
+                h: 1,
+                colour: Rgba {
+                    r: pixel[0],
+                    g: pixel[1],
+                    b: pixel[2],
+                    a: pixel[3],
+                },
+            });
+        }
+    }
+    quads
+}
+
 /// **Project one drawn frame.** Paper runs coalesced, then ink runs, in the frame's own order.
 ///
 /// A character the font cannot draw is refused (`cellframe-glyph`) with the window, the frame and the
