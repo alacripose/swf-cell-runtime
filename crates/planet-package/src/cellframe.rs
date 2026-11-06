@@ -52,7 +52,10 @@ pub const HEADER: &str = "shploingus.cellframe/1";
 /// ruling: the owner's Q-4 says the surface is stateful and real-time, the addressing 64-bit, the
 /// geometry subvoxel, and the exact numbers still owed — so this admits that class and no refusal
 /// may quote it as the format's final answer.
-pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
+/// Raised to 64 GiB on 2026-11-05 (owner instruction): a movie whose art is carried as bitmap
+/// blocks can declare more than the old 8 MiB floor, and refusing it refused the game itself.
+/// The reader still refuses on the declaration *before* it reads, so the bound remains a bound.
+pub const MAX_FRAME_BYTES: usize = 64 * 1024 * 1024 * 1024;
 /// The widest a frame may declare.
 pub const MAX_COLS: u32 = 512;
 /// The tallest a frame may declare.
@@ -85,8 +88,11 @@ pub const VOCABULARY_SECTION: &str = "[vocabulary]";
 pub const ARTIFACT_SECTION: &str = "[artifact]";
 /// Longest artifact path: family B's `ARTIFACT_PATH_MAX`, restated here rather than widened.
 pub const ARTIFACT_PATH_MAX: usize = 256;
-/// Longest one artifact: family B's `ARTIFACT_BYTES_MAX` (4 MiB).
-pub const ARTIFACT_BYTES_MAX: usize = 4 * 1024 * 1024;
+/// Longest one artifact: family B's `ARTIFACT_BYTES_MAX`, **superseded here on 2026-11-05**.
+/// Family B's 4 MiB was inherited as the ceiling; it refuses a movie whose art is one RGBA block of
+/// 7 238 408 bytes (`artifact bytes 7238408 exceeds the format's ceiling of 4194304`, owner report).
+/// The line above stays readable as what was true before; this one is the ceiling now.
+pub const ARTIFACT_BYTES_MAX: usize = 1024 * 1024 * 1024;
 /// How many artifacts one package may carry: family B's `ARTIFACT_COUNT_MAX`.
 pub const ARTIFACT_COUNT_MAX: usize = 1024;
 /// The paragraph that opens the streamed audio section. Like the vocabulary section it is additive:
@@ -206,7 +212,18 @@ pub struct Artifact {
     /// The payload's digest, stated by the row and checked against the bytes on read.
     pub digest: String,
     pub bytes: Vec<u8>,
+    /// The file this payload travels in, when the row names one instead of carrying the bytes.
+    /// `None` once the file has been read, and for an inline row.
+    pub external: Option<String>,
 }
+
+/// The character that opens an external artifact payload: `path<TAB>digest<TAB>@file`.
+///
+/// A stage-sized raster is millions of bytes, and carrying it as hex inside the declaration stores
+/// every byte twice — once as art, once as text. A row that names a file stores the picture once,
+/// and the digest in the row is checked against the file on read, so "the bytes that arrived are the
+/// bytes that left" is still asserted rather than assumed.
+pub const EXTERNAL_PREFIX: char = '@';
 
 /// Whether a name is a package-relative path and nothing else — `recipe.rs::artifact_path_is_well_formed`
 /// restated: one or more non-empty `/`-separated parts, no `..`, no leading `/`, no backslash, and
@@ -421,6 +438,57 @@ pub struct TexelPlacement {
     pub row: u32,
     pub cols: u32,
     pub rows: u32,
+}
+
+impl CellFrame {
+    /// **Read the files this frame's rows name.** Each external row's file is resolved against
+    /// `base`, its digest is checked against the row, and only then do its bytes travel with the
+    /// frame — so a missing file or a substituted one is refused by name, never drawn as blank art.
+    pub fn resolve_external(&mut self, base: &std::path::Path) -> Result<(), Refusals> {
+        let mut problems = Refusals::new();
+        for artifact in self.artifacts.iter_mut() {
+            let Some(name) = artifact.external.clone() else {
+                continue;
+            };
+            let path = base.join(&name);
+            match std::fs::read(&path) {
+                Ok(bytes) => {
+                    if bytes.len() > ARTIFACT_BYTES_MAX {
+                        problems.refuse(Refusal::CellframeBound {
+                            bound: "artifact bytes",
+                            limit: ARTIFACT_BYTES_MAX as u64,
+                            found: bytes.len() as u64,
+                        });
+                    } else if payload_digest(&bytes) != artifact.digest {
+                        problems.refuse(Refusal::CellframeRow {
+                            line: 0,
+                            row: format!(
+                                "artifact-digest: {} names {name}, whose bytes hash to {} but the row states {}",
+                                artifact.path,
+                                payload_digest(&bytes),
+                                artifact.digest
+                            ),
+                        });
+                    } else {
+                        artifact.bytes = bytes;
+                        artifact.external = None;
+                    }
+                }
+                Err(error) => problems.refuse(Refusal::CellframeRow {
+                    line: 0,
+                    row: format!(
+                        "artifact-external: {} names {name}, which could not be read: {error}",
+                        artifact.path
+                    ),
+                }),
+            }
+        }
+        if problems.is_empty() {
+            Ok(())
+        } else {
+            Err(problems)
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1075,12 +1143,10 @@ impl CellFrame {
             None
         };
 
-        // **A declaration that draws nothing is a window erased**, so it is refused by name.
-        if fills.is_empty() && runs.is_empty() {
-            problems.refuse(Refusal::CellframeEmpty {
-                id: id.clone(),
-            });
-        }
+        // **A declaration that draws nothing draws nothing.** This rule used to refuse the frame as
+        // an erased window; it was the rule that forced the emitter to invent a `surface` paper for
+        // every content line so the frame would parse. An empty stage is a fact about the file, not a
+        // hole to fill: the frame parses, states no cell, and the client paints none.
 
         if !problems.is_empty() {
             return Err(problems);
@@ -1133,6 +1199,34 @@ fn read_artifacts(
         }
         let fields: Vec<&str> = trimmed.split('\t').collect();
         match fields.as_slice() {
+            [path, digest, hex] if hex.starts_with(EXTERNAL_PREFIX) => {
+                let name = &hex[EXTERNAL_PREFIX.len_utf8()..];
+                if !artifact_path_is_well_formed(path) || !artifact_path_is_well_formed(name) {
+                    problems.refuse(Refusal::CellframeRow {
+                        line: index + 1,
+                        row: format!(
+                            "an external artifact row names package-relative paths, found {trimmed:?}"
+                        ),
+                    });
+                } else if !audio_token(digest) {
+                    problems.refuse(Refusal::CellframeRow {
+                        line: index + 1,
+                        row: format!("an artifact row states a digest, found {trimmed:?}"),
+                    });
+                } else if artifacts.iter().any(|artifact| artifact.path == *path) {
+                    problems.refuse(Refusal::CellframeDuplicate {
+                        line: index + 1,
+                        key: format!("artifact {path}"),
+                    });
+                } else {
+                    artifacts.push(Artifact {
+                        path: (*path).to_string(),
+                        digest: (*digest).to_string(),
+                        bytes: Vec::new(),
+                        external: Some(name.to_string()),
+                    });
+                }
+            }
             [path, digest, hex] => match (artifact_path_is_well_formed(path), decode_hex(hex)) {
                 (true, Some(bytes)) if !bytes.is_empty() => {
                     if artifacts.len() >= ARTIFACT_COUNT_MAX {
@@ -1166,13 +1260,14 @@ fn read_artifacts(
                             path: (*path).to_string(),
                             digest: (*digest).to_string(),
                             bytes,
+                            external: None,
                         });
                     }
                 }
                 _ => problems.refuse(Refusal::CellframeRow {
                     line: index + 1,
                     row: format!(
-                        "an artifact row is `path<TAB>digest<TAB>hex` with a package-relative path, \
+                        "an artifact row is `path<TAB>digest<TAB>hex` or `path<TAB>digest<TAB>@file` with a package-relative path, \
                          a non-empty even-length payload and its digest, found {trimmed:?}"
                     ),
                 }),
@@ -1680,11 +1775,32 @@ pub struct Loaded {
 /// * the frame a window loads with is the frame its id names and nothing else, which is what each
 ///   returned [`Bound`] records.
 pub fn resolve(surface: &Surface, frames: &[&str]) -> Result<Vec<Bound>, Refusals> {
+    resolve_in(surface, frames, None)
+}
+
+/// **Resolve a package's frames, reading any payload the declaration stores beside itself.** A row
+/// naming a file is only a row until the file is read and its digest checked; `origin` is the
+/// directory the artifacts live in, and `None` keeps the inline-only behaviour of [`resolve`].
+pub fn resolve_in(
+    surface: &Surface,
+    frames: &[&str],
+    origin: Option<&std::path::Path>,
+) -> Result<Vec<Bound>, Refusals> {
     let mut problems = Refusals::new();
     let mut parsed: Vec<CellFrame> = Vec::new();
     for source in frames {
         match CellFrame::parse(source) {
-            Ok(frame) => parsed.push(frame),
+            Ok(mut frame) => {
+                if let Some(base) = origin {
+                    if let Err(refusals) = frame.resolve_external(base) {
+                        for refusal in refusals.problems() {
+                            problems.refuse(refusal.clone());
+                        }
+                        continue;
+                    }
+                }
+                parsed.push(frame)
+            }
             Err(refusals) => {
                 for refusal in refusals.problems() {
                     problems.refuse(refusal.clone());
@@ -1737,7 +1853,15 @@ pub fn resolve(surface: &Surface, frames: &[&str]) -> Result<Vec<Bound>, Refusal
                                 continue;
                             };
                             match CellFrame::parse(text) {
-                                Ok(nested) => {
+                                Ok(mut nested) => {
+                                    if let Some(base) = origin {
+                                        if let Err(refusals) = nested.resolve_external(base) {
+                                            for refusal in refusals.problems() {
+                                                problems.refuse(refusal.clone());
+                                            }
+                                            continue;
+                                        }
+                                    }
                                     referenced.push(nested.id.clone());
                                     match check_extent(&nested, &window.id, content, reference.line)
                                     {
@@ -1820,6 +1944,19 @@ pub fn load_declared(
     previous_sequence: u64,
     at: u64,
 ) -> Result<Loaded, Refusals> {
+    load_declared_in(frame, documents, None, sequence, previous_sequence, at)
+}
+
+/// **Load a declaration whose frames name their payloads as files.** `origin` is the directory
+/// those files live in; `None` is the inline-only load [`load_declared`] performs.
+pub fn load_declared_in(
+    frame: &crate::frame::Frame,
+    documents: &[&str],
+    origin: Option<&std::path::Path>,
+    sequence: u64,
+    previous_sequence: u64,
+    at: u64,
+) -> Result<Loaded, Refusals> {
     let mut problems = Refusals::new();
     let body = match Surface::parse(&frame.payload) {
         Ok(body) => body,
@@ -1835,7 +1972,7 @@ pub fn load_declared(
             return Err(problems);
         }
     };
-    let frames = resolve(&body, documents)?;
+    let frames = resolve_in(&body, documents, origin)?;
     Ok(Loaded {
         receipt,
         surface: body,

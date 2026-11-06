@@ -1,5 +1,5 @@
 use planet_package::cellframe::{
-    check_extent, CellFrame, HEADER, MAX_CELLS, MAX_COLS, MAX_FRAME_BYTES, MAX_ROWS,
+    check_extent, CellFrame, ARTIFACT_BYTES_MAX, HEADER, MAX_CELLS, MAX_COLS, MAX_FRAME_BYTES, MAX_ROWS,
 };
 
 fn base() -> String {
@@ -197,7 +197,9 @@ fn a_frame_that_draws_nothing_is_refused() {
     let document = base()
         .replace("fill\t0\t0\t56\tsurface\n", "")
         .replace("run\t0\t0\ttext\tmap-plan\n", "");
-    assert_eq!(code(&document), "cellframe-empty");
+    let frame = CellFrame::parse(&document)
+        .expect("a frame that draws nothing is legal; the reader invents no paper for it");
+    assert!(frame.fills.is_empty() && frame.runs.is_empty() && frame.texels.is_empty());
 }
 
 #[test]
@@ -239,6 +241,17 @@ fn a_partial_map_is_refused_rather_than_drawn_as_glyphs() {
 }
 
 #[test]
+fn an_artifact_past_the_old_four_megabyte_ceiling_is_admitted() {
+    // 2026-11-05: the owner reported a movie refused as `artifact bytes 7238408 exceeds the
+    // format's ceiling of 4194304`. The per-artifact ceiling is a gigabyte now, so that block is
+    // read; this asserts the number that was refused rather than the number it was refused by.
+    assert!(
+        ARTIFACT_BYTES_MAX >= 8 * 1024 * 1024,
+        "the artifact ceiling must admit a 7.2 MB block, not refuse it"
+    );
+}
+
+#[test]
 fn the_formats_bounds_are_refusals_not_truncations() {
     assert_eq!(
         code(&base().replace("\tcols\t56\n", &format!("\tcols\t{}\n", MAX_COLS + 1))),
@@ -266,12 +279,21 @@ fn the_formats_bounds_are_refusals_not_truncations() {
 }
 
 #[test]
-fn a_declaration_over_the_byte_ceiling_is_refused_before_it_is_read() {
+fn a_declaration_past_the_old_floor_is_read_normally() {
+    // 2026-11-05: the ceiling is 64 GiB, so a movie whose frame carries bitmap blocks past the old
+    // 8 MiB floor is read instead of refused. A 64 GiB document cannot be built in a test, so this
+    // checks the floor that used to refuse it: a declaration past eight megabytes parses.
+    assert_eq!(
+        MAX_FRAME_BYTES,
+        64 * 1024 * 1024 * 1024,
+        "the frame ceiling is 64 GiB"
+    );
     let mut document = base();
-    while document.len() <= MAX_FRAME_BYTES {
-        document.push_str("# padding so the ceiling is the first thing to fail\n");
+    let padding = "# padding past the old eight-megabyte floor\n";
+    while document.len() <= 9 * 1024 * 1024 {
+        document.push_str(padding);
     }
-    assert_eq!(code(&document), "cellframe-bound");
+    parse(&document).expect("a frame past the old floor is read");
 }
 
 #[test]
