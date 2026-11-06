@@ -1,12 +1,12 @@
 {
   "tool": "tools/port_gate.py selftest",
   "fixture": {
-    "identity": "sha256:797bcce9968dbb51fae5dc5d234cab7a4b9b559fa103134a1cf29f785aa800c5",
+    "identity": "sha256:5b721b22db30b46b37312ad05cd654d5c51d5b6eb725974781c6d54ef5a3931f",
     "inputs": 23
   },
   "python": "3.13.14",
-  "scenarios": 136,
-  "passed": 136,
+  "scenarios": 141,
+  "passed": 141,
   "results": [
     {
       "scenario": "valid_fixture",
@@ -23,6 +23,17 @@
       ],
       "problems": [
         "source movie is tracked in the index: inputs/selftest-placeholder.swf"
+      ],
+      "pass": true
+    },
+    {
+      "scenario": "fixture_without_importer_refused",
+      "expected_failure": "fixture_freshness",
+      "failing_checks": [
+        "fixture_freshness"
+      ],
+      "problems": [
+        "fixture_unchecked, no comparison was performed: fixture_drift exited 2: absent: target/debug/swf-import[.exe] -- build it with `cargo build -p swf-import --bin swf-import`"
       ],
       "pass": true
     },
@@ -552,6 +563,18 @@
       "pass": true
     },
     {
+      "scenario": "sweep_fixture_freshness",
+      "expected_failure": "fixture_freshness",
+      "failing_checks": [
+        "fixture_freshness",
+        "selftest_record"
+      ],
+      "problems": [
+        "tools/fixture_drift.py is missing; no fixture can be proved fresh"
+      ],
+      "pass": true
+    },
+    {
       "scenario": "sweep_format_magics",
       "expected_failure": "format_magics",
       "failing_checks": [
@@ -770,7 +793,7 @@
         "unit_kind"
       ],
       "problems": [
-        "unit-is-analysis: ledger line 102: LEDGER-0100 declares unit_kind 'analysis'; diagnosis and scoping are not units, they are part of the unit that changes the artifact: implementation, refusal, gate"
+        "unit-is-analysis: ledger line 107: LEDGER-0100 declares unit_kind 'analysis'; diagnosis and scoping are not units, they are part of the unit that changes the artifact: implementation, refusal, gate"
       ],
       "pass": true
     },
@@ -821,6 +844,16 @@
       "expected_failure": null,
       "failing_checks": [
         "scope_accounting",
+        "selftest_record"
+      ],
+      "problems": [],
+      "pass": true
+    },
+    {
+      "scenario": "silent_fixture_freshness",
+      "expected_failure": null,
+      "failing_checks": [
+        "baselines_present",
         "selftest_record"
       ],
       "problems": [],
@@ -1059,6 +1092,13 @@
       "pass": true
     },
     {
+      "scenario": "decoy_fixture_freshness",
+      "expected_failure": null,
+      "failing_checks": [],
+      "problems": [],
+      "pass": true
+    },
+    {
       "scenario": "decoy_format_magics",
       "expected_failure": null,
       "failing_checks": [],
@@ -1236,6 +1276,17 @@
       "pass": true
     },
     {
+      "scenario": "near_fixture_freshness",
+      "expected_failure": "fixture_freshness",
+      "failing_checks": [
+        "fixture_freshness"
+      ],
+      "problems": [
+        "fixture_unchecked, no comparison was performed: fixture_drift exited 2: absent: target/debug/swf-import[.exe] -- build it with `cargo build -p swf-import --bin swf-import`"
+      ],
+      "pass": true
+    },
+    {
       "scenario": "near_format_magics",
       "expected_failure": "format_magics",
       "failing_checks": [
@@ -1253,7 +1304,7 @@
         "ledger_valid"
       ],
       "problems": [
-        "ledger line 102: status 'present ' is not one of ('present', 'not-implemented', 'blocked')"
+        "ledger line 107: status 'present ' is not one of ('present', 'not-implemented', 'blocked')"
       ],
       "pass": true
     },
@@ -1444,7 +1495,7 @@
         "unit_kind"
       ],
       "problems": [
-        "unit-kind-missing: ledger line 102: LEDGER-0100 has no unit_kind; a unit states whether it implements, refuses, or changes the gate"
+        "unit-kind-missing: ledger line 107: LEDGER-0100 has no unit_kind; a unit states whether it implements, refuses, or changes the gate"
       ],
       "pass": true
     },

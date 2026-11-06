@@ -1596,11 +1596,60 @@ def check_authority_log(root: Path) -> list[str]:
     return problems
 
 
+FIXTURE_DRIFT_TOOL = "tools/fixture_drift.py"
+
+
+def check_fixture_freshness(root: Path) -> list[str]:
+    """Every file under generated/ is what the importer produces today, proved by regenerating it.
+
+    The comparison is not re-implemented here. `tools/fixture_drift.py` regenerates every recipe
+    twice in two clean rooms, requires the two runs to agree, and compares the result with
+    `generated/` by sha256. This check runs that tool as a subprocess and keeps its exit status and
+    its own words: 1 names the drifted file with both digests, 2 means nothing was
+    regenerated, so the line says no comparison was performed and repeats the tool's own
+    missing-input refusal rather than reporting a verdict it did not reach.
+    Nothing is parsed, reformatted or counted here, so a fixture cannot pass by matching a summary
+    instead of the bytes.
+    """
+    generated = root / "generated"
+    if not generated.is_dir():
+        return []
+    tool = root / FIXTURE_DRIFT_TOOL
+    if not tool.is_file():
+        return [f"{FIXTURE_DRIFT_TOOL} is missing; no fixture can be proved fresh"]
+    completed = subprocess.run(
+        [sys.executable, str(tool)],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+    )
+    lines = [
+        line.strip()
+        for line in (completed.stdout + completed.stderr).splitlines()
+        if line.strip()
+    ]
+    if completed.returncode == 0:
+        return []
+    if not lines:
+        return [f"fixture_drift exited {completed.returncode} and printed nothing"]
+    if completed.returncode == 2:
+        # Exit 2 is not a comparison verdict: nothing was regenerated. The gate refuses rather
+        # than passing, because a fixture it did not regenerate is a fixture it cannot certify.
+        # The tool's own line names the missing input and the command that supplies it, and
+        # "no comparison was performed" keeps this apart from a drift report.
+        return [
+            "fixture_unchecked, no comparison was performed: "
+            f"fixture_drift exited 2: {' | '.join(lines)}"
+        ]
+    return [f"fixture_drift exited {completed.returncode}: {line}" for line in lines]
+
+
 CHECKS = (
     ("baselines_present", check_baselines_present, "PATCH-0001"),
     ("governance_files", check_governance_files, "PATCH-0001, PATCH-0002"),
     ("source_exclusion", check_source_exclusion, "PATCH-0003"),
     ("output_roots", check_output_roots, "PATCH-0004"),
+    ("fixture_freshness", check_fixture_freshness, "PATCH-0004"),
     ("format_magics", check_format_magics, "PATCH-0005"),
     ("ledger_valid", check_ledger_valid, "PATCH-0001, PATCH-0002"),
     ("commit_refs", check_commit_refs, "PATCH-0001, PATCH-0002"),
@@ -1665,6 +1714,14 @@ def report(results: list[tuple[str, str, list[str]]], root: Path | None = None) 
                 and not package_reader_code_files(root)
             ):
                 print("       guard: no code tree present; a second reader cannot appear yet")
+            elif (
+                name == "fixture_freshness"
+                and root is not None
+                and not (root / "generated").is_dir()
+            ):
+                print(
+                    "       guard: no generated/ tree present; there are no fixtures to prove fresh"
+                )
     print()
     print(f"NOT-ENFORCED ({len(NOT_ENFORCED)}) - required by the baselines, not decidable here:")
     for item in NOT_ENFORCED:
@@ -1727,6 +1784,12 @@ def write_fixture_record(fixture: Path) -> None:
 
 
 def build_fixture(project_root: Path, destination: Path) -> None:
+    # **Every sweep entry starts from a clean fixture.** Three entries share one fixture name, so a
+    # second build used to copy into a directory the previous entry's mutation had already edited —
+    # and a mutation that deleted a document made the next entry's mutation read a file that was no
+    # longer there. The fixture is rebuilt, not reused.
+    if destination.exists():
+        shutil.rmtree(destination, ignore_errors=True)
     destination.mkdir(parents=True, exist_ok=True)
     for rel in FIXTURE_PATHS:
         source = project_root / rel
@@ -1769,6 +1832,17 @@ def fixture_commit(root: Path, message: str, force_add: tuple[str, ...] = ()) ->
         "-m",
         message,
     )
+
+
+def mutate_fixture_proof_removed(root: Path) -> None:
+    (root / "generated").mkdir(parents=True, exist_ok=True)
+    (root / "tools" / "fixture_drift.py").unlink(missing_ok=True)
+
+
+def near_stale_fixture(root: Path) -> None:
+    stale = root / "generated" / "swf1" / "swf1.pkg"
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_text("not what the importer writes\n", encoding="utf-8")
 
 
 def mutate_tracked_movie(root: Path) -> None:
@@ -2189,6 +2263,7 @@ def near_debug_console_refusal_discarded(root: Path) -> None:
 SELFTEST_SCENARIOS = (
     ("valid_fixture", None, None),
     ("tracked_movie_refused", mutate_tracked_movie, "source_exclusion"),
+    ("fixture_without_importer_refused", near_stale_fixture, "fixture_freshness"),
     ("output_escape_refused", mutate_output_escape, "output_roots"),
     ("missing_baseline_refused", mutate_missing_baseline, "baselines_present"),
     ("invalid_ledger_refused", mutate_invalid_ledger, "ledger_valid"),
@@ -2227,6 +2302,16 @@ SELFTEST_SCENARIOS = (
     ("duplicate_reader_permitted_parser_passes", mutate_duplicate_reader_permitted_parser, None),
     ("debug_console_dropped_refused", mutate_debug_console_dropped, "debug_console"),
 )
+
+# A fixed scenario proves the outcome; this proves the sentence. Exit 2 must never read as a
+# comparison that succeeded, and it must name what is missing and how to supply it.
+SELFTEST_PROBLEM_MARKERS = {
+    "fixture_without_importer_refused": (
+        "no comparison was performed",
+        "absent: target/debug/swf-import",
+        "cargo build -p swf-import --bin swf-import",
+    ),
+}
 
 
 def mutate_addon_statement_altered(root: Path) -> None:
@@ -2332,6 +2417,7 @@ SWEEP = (
     ("governance_files", mutate_governance_file_removed, "missing tickets/TEMPLATE.md"),
     ("source_exclusion", mutate_tracked_movie, "source movie is tracked in the index"),
     ("output_roots", mutate_output_escape, "output path escapes the project root"),
+    ("fixture_freshness", mutate_fixture_proof_removed, "no fixture can be proved fresh"),
     (
         "format_magics",
         mutate_second_format_magic,
@@ -2394,6 +2480,7 @@ SILENCE = (
     ("governance_files", mutate_missing_baseline),
     ("source_exclusion", mutate_output_escape),
     ("output_roots", mutate_scope_block_dropped),
+    ("fixture_freshness", mutate_missing_baseline),
     ("format_magics", mutate_duplicate_reader_second_parser),
     ("ledger_valid", mutate_commit_without_ticket),
     ("commit_refs", mutate_invalid_ledger),
@@ -2495,6 +2582,13 @@ DECOY = (
         decoy_file("docs/footage.swf", "a placeholder that is never added to the index\n"),
     ),
     ("output_roots", decoy_output_note),
+    (
+        "fixture_freshness",
+        decoy_file(
+            "docs/fixture-note.md",
+            "Fixtures are regenerated by tools/fixture_drift.py.\n",
+        ),
+    ),
     ("format_magics", decoy_file("docs/format-note.md", "Another family writes SHPKG002.\n")),
     ("ledger_valid", decoy_ledger_field("note_ref", "0" * 40)),
     ("commit_refs", decoy_commit_body),
@@ -2800,6 +2894,7 @@ NEAR_MISS = (
     ("governance_files", near_governance_template_directory, "missing tickets/TEMPLATE.md"),
     ("source_exclusion", near_movie_uppercase_suffix, "source movie is tracked in the index"),
     ("output_roots", near_output_sibling_prefix, "output path escapes the project root"),
+    ("fixture_freshness", near_stale_fixture, "absent: target/debug/swf-import"),
     (
         "format_magics",
         near_magic_schema_bump,
@@ -2892,6 +2987,16 @@ def prepare_workspace(work: Path) -> None:
         raise GateError(f"selftest-staging-unwritable: {work}: {exc}") from exc
 
 
+def discard_fixture(path: Path) -> None:
+    """A scenario's result is in the record by the time this runs; its tree is dead weight.
+
+    `command_selftest` already removes the whole workspace in its `finally`, so no fixture is
+    kept for post-mortem. Removing each one as its scenario ends keeps peak disk at roughly one
+    fixture instead of one per scenario, which matters on a nearly full volume.
+    """
+    remove_tree(path)
+
+
 def command_selftest(project_root: Path) -> int:
     work = project_root / "target" / "port-gate-selftest"
     try:
@@ -2931,6 +3036,14 @@ def command_selftest(project_root: Path) -> int:
                         f"{name}: expected {expected_failure!r} to fail, failing checks "
                         f"were {sorted(failed) or 'none'}"
                     )
+            unnamed = [
+                marker
+                for marker in SELFTEST_PROBLEM_MARKERS.get(name, ())
+                if not any(marker in problem for problem in problems)
+            ]
+            if unnamed:
+                ok = False
+                failures.append(f"{name}: the refusal does not name {unnamed!r}")
             records.append(
                 {
                     "scenario": name,
@@ -2946,6 +3059,7 @@ def command_selftest(project_root: Path) -> int:
             if expected_failure is not None or not ok:
                 for problem in problems[:6]:
                     print(f"       - {problem}")
+            discard_fixture(fixture)
 
         covered = {check for check, _mutate, _message in SWEEP}
         quiet = {check for check, _mutate in SILENCE}
@@ -3035,6 +3149,7 @@ def command_selftest(project_root: Path) -> int:
             )
             for problem in problems[:3]:
                 print(f"       - {problem}")
+            discard_fixture(fixture)
 
         for check, mutate in SILENCE:
             fixture = work / f"silent-{check}"
@@ -3075,6 +3190,7 @@ def command_selftest(project_root: Path) -> int:
             )
             for problem in problems[:3]:
                 print(f"       - {problem}")
+            discard_fixture(fixture)
 
         for check, mutate in DECOY:
             fixture = work / f"decoy-{check}"
@@ -3112,6 +3228,7 @@ def command_selftest(project_root: Path) -> int:
             )
             for problem in problems[:3]:
                 print(f"       - {problem}")
+            discard_fixture(fixture)
 
         for check, mutate, expected in NEAR_MISS:
             fixture = work / f"near-{check}"
@@ -3156,6 +3273,7 @@ def command_selftest(project_root: Path) -> int:
             )
             for problem in problems[:3]:
                 print(f"       - {problem}")
+            discard_fixture(fixture)
     finally:
         try:
             remove_tree(work)
