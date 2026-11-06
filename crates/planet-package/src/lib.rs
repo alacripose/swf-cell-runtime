@@ -39,7 +39,8 @@ pub use cadence::{
     RATE_DENOMINATOR, SECONDS_PER_DAY, TICKS_PER_DAY, UNITS_PER_TICK,
 };
 pub use cellframe::{
-    check_extent, load, load_declared, mount_loaded, resolve, Bound, CellFrame, FieldRef, Fill,
+    check_extent, load, load_declared, load_declared_in, mount_loaded, resolve, resolve_in, Bound,
+    CellFrame, FieldRef, Fill,
     Loaded, MapView, Refusals, Run, SurfaceMount, WindowMount,
 };
 pub use format_id::{id as schema_id, Outcome as FormatOutcome};

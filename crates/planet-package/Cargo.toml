@@ -6,6 +6,8 @@ edition.workspace = true
 
 [dependencies]
 planet-shell-ledger = { path = "../planet-shell-ledger" }
+flate2 = "1"
+zune-jpeg = "0.4"
 
 [dev-dependencies]
 planet-shell-ledger = { path = "../planet-shell-ledger" }

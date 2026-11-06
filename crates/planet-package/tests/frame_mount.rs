@@ -126,6 +126,32 @@ fn an_altered_payload_breaks_the_digest() {
 }
 
 #[test]
+fn a_payload_past_the_old_four_megabyte_ceiling_mounts_and_reads_back() {
+    // 2026-11-05: the ceiling is 64 MiB because the imported movies carry a 14 117 105-byte surface
+    // document. A payload of that class is built here, encoded, decoded and mounted, so the raise is
+    // tested by a document above the old 4 MiB ceiling rather than by the constant alone.
+    assert!(
+        PAYLOAD_LIMIT >= 8 * 1024 * 1024,
+        "the payload ceiling must admit a document past the old four megabytes"
+    );
+    let windows = 60_000;
+    let document = surface_text(windows);
+    assert!(
+        document.len() > 4 * 1024 * 1024,
+        "the document is {} bytes, which must exceed the old ceiling",
+        document.len()
+    );
+    let frame = Frame::new(Kind::Decl, document.as_bytes()).expect("a payload past the old cap");
+    let encoded = frame.encode();
+    let decoded = Frame::decode(&encoded).expect("the large payload decodes with its digest");
+    assert_eq!(decoded.payload, document.as_bytes());
+    let receipt = mount(&decoded, "alpha-shell", 1, 0, 0).expect("the large payload mounts");
+    assert_eq!(receipt.windows, windows as u32);
+    assert_eq!(receipt.state, "loaded");
+    assert_eq!(receipt.surface, "alpha-shell");
+}
+
+#[test]
 fn a_payload_over_the_cap_is_refused() {
     assert_eq!(
         Frame::new(Kind::Decl, &vec![b'x'; PAYLOAD_LIMIT + 1]),

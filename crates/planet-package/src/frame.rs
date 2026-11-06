@@ -11,7 +11,11 @@ use planet_shell_ledger::sha256;
 pub const MAGIC: &[u8; 8] = b"V4PKG001";
 pub const SCHEMA: u16 = 1;
 pub const DOMAIN: &[u8] = b"planet-package";
-pub const PAYLOAD_LIMIT: usize = 4 * 1024 * 1024;
+/// A package frame's payload ceiling. family B's 4 MiB is **superseded here on 2026-11-05**: the
+/// imported movies carry a surface document of 14 117 105 bytes (the `probe` import of
+/// `f87bbefde1ca34eac0cc6f62265206d6.swf`), and a ceiling below that refused the document the movie
+/// is. The number is sized to what the imports actually carry, with room for the next one.
+pub const PAYLOAD_LIMIT: usize = 64 * 1024 * 1024;
 pub const HEADER: usize = 8 + 2 + 2 + 8 + 32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
