@@ -103,6 +103,11 @@ fn main() -> ExitCode {
     let movie = swf_import::avm1::vm::Movie {
         frames: timeline.len() as u32,
         labels: scripts.labels.clone(),
+        scenes: scripts.scenes.iter().map(|scene| swf_import::avm1::vm::SceneWindow {
+            name: scene.name.clone(),
+            first: scene.first,
+            frames: scene.frames,
+        }).collect(),
     };
     let mut lowering = lowerings.remove(0);
     lowering.movie = movie.clone();
@@ -141,22 +146,25 @@ fn main() -> ExitCode {
     // package ships a cadence and not one picture. That is affordable because the declaration
     // ceiling is the interim floor (8 MiB) that admits the ruled surface class: twelve frames are
     // about 1.6 MB, which the old 512 KiB constant refused and the ruling says was never the answer.
-    let later: Vec<(u32, String)> = lowerings
-        .iter()
-        .enumerate()
-        .map(|(index, later)| {
-            let order = index as u32 + 2;
-            (
-                order,
-                swf_import::emit::timeline_document(
-                    &header,
-                    later,
-                    &format!("STAGE-{order:04}"),
-                    order,
-                ),
-            )
-        })
-        .collect();
+    // Each frame's document is built and the raster behind it released at once. Holding every
+    // frame's pixels until the file is written is what a large stage over many frames cannot do:
+    // the document is the frame's whole text, and the pixels it was drawn from are not needed
+    // again after it exists.
+    let mut later: Vec<(u32, String)> = Vec::with_capacity(lowerings.len());
+    let mut sidecars: Vec<swf_import::emit::Sidecar> = Vec::new();
+    for index in 0..lowerings.len() {
+        let order = index as u32 + 2;
+        let document = swf_import::emit::timeline_document(
+            &header,
+            &lowerings[index],
+            &format!("STAGE-{order:04}"),
+            order,
+            &mut sidecars,
+        );
+        lowerings[index].native = None;
+        lowerings[index].native_block = None;
+        later.push((order, document));
+    }
     // **The sounds the movie starts, and on which frame.** The event names a character the audio
     // section already carries; a package with payloads and no events holds audio nothing can place.
     let mut events: Vec<(u32, String)> = Vec::new();
@@ -185,6 +193,24 @@ fn main() -> ExitCode {
     }
     let texels: Vec<planet_package::texels::Texels> =
         inventory.bitmaps.iter().map(|bitmap| bitmap.texels()).collect();
+    // The frame's own pixels are one more carried block: the inventory's bitmaps plus the
+    // raster this frame painted, bound to the frame that names it.
+    let mut bound_texels = texels.clone();
+    if let Some(block) = lowering.native_block.clone() {
+        // **The frame's own pixels state their digest like any other carried block.** The texels
+        // suite holds every artifact to the digest the importer printed for it; a raster block is
+        // a block, so it prints one too rather than being exempt from the check.
+        println!(
+            "bitmap_texel {} {}x{} format {} layout {} digest {} frame-raster",
+            block.id,
+            block.width,
+            block.height,
+            block.format,
+            block.layout,
+            block.digest()
+        );
+        bound_texels.push(block);
+    }
     let frame_bytes = match swf_import::emit::frame_bytes(
         &header,
         &lowering,
@@ -193,7 +219,8 @@ fn main() -> ExitCode {
         &later,
         &events,
            &inventory.actions,
-            &texels,
+            &bound_texels,
+            &mut sidecars,
     ) {
         Ok(bytes) => bytes,
         Err(refusal) => {
@@ -206,6 +233,22 @@ fn main() -> ExitCode {
     };
     if let Err(error) = std::fs::write(&frame_path, frame_bytes) {
         return abort(stream, "stream-io", format!("write {}: {error}", frame_path.display()));
+    }
+    // **Every payload the document names, stored once and beside it.** The frame holds a row per
+    // payload with its digest; the bytes live here, one file each, so the declaration never carries
+    // a doubled text copy of the movie's art.
+    let sidecar_root = out.with_extension("artifacts");
+    let _ = std::fs::remove_dir_all(&sidecar_root);
+    for sidecar in &sidecars {
+        let target = sidecar_root.join(&sidecar.path);
+        if let Some(parent) = target.parent() {
+            if let Err(error) = std::fs::create_dir_all(parent) {
+                return abort(stream, "stream-io", format!("mkdir {}: {error}", parent.display()));
+            }
+        }
+        if let Err(error) = std::fs::write(&target, &sidecar.bytes) {
+            return abort(stream, "stream-io", format!("write {}: {error}", target.display()));
+        }
     }
 
     let mut ledger = match load(&ledger_path) {
@@ -345,19 +388,53 @@ fn main() -> ExitCode {
                     ),
                 }
             }
-            let mut op_counts: std::collections::BTreeMap<u8, usize> = Default::default();
+            // **The action codes the movie uses, measured once.** One row per opcode with the
+            // count and the operand widths it was read with, and one row per record with the
+            // opcode sequence in order: the corpus an AVM engine is built against, emitted from
+            // the file rather than assumed. Strings and constants are not emitted.
+            let mut op_counts: std::collections::BTreeMap<u8, (usize, usize, usize)> =
+                Default::default();
             let mut refused_records = 0usize;
             let mut records = 0usize;
             for (index, (tag_code, bytes)) in inventory.actions.iter().enumerate() {
                 records += 1;
                 match swf_import::avm1::lower(*tag_code, bytes) {
                     Ok(instructions) => {
+                        let mut sequence: Vec<&str> = Vec::new();
                         for instruction in instructions {
-                            *op_counts.entry(instruction.code).or_default() += 1;
+                            let entry = op_counts
+                                .entry(instruction.code)
+                                .or_insert((0, usize::MAX, 0));
+                            entry.0 += 1;
+                            entry.1 = entry.1.min(instruction.payload.len());
+                            entry.2 = entry.2.max(instruction.payload.len());
+                            sequence.push(instruction.name);
+                        }
+                        // **One row per counted record, always.** A record that decodes to no
+                        // instructions says `ops (none)` instead of printing an empty list, so the
+                        // counted records and the citable rows are the same number.
+                        if sequence.is_empty() {
+                            println!("script_record {}	tag {}	ops (none)", index + 1, tag_code);
+                        } else {
+                            println!(
+                                "script_record {}	tag {}	ops {}",
+                                index + 1,
+                                tag_code,
+                                sequence.join(" ")
+                            );
                         }
                     }
                     Err(refusal) => {
                         refused_records += 1;
+                        // A refused record has no ops. It still gets the row every counted record
+                        // gets, carrying the refusal code so the table can cite it, and
+                        // `script_refused` keeps the message for the refusal ledger.
+                        println!(
+                            "script_record {}	tag {}	refused {}",
+                            index + 1,
+                            tag_code,
+                            refusal.code
+                        );
                         println!(
                             "script_refused record {} tag {} {} {}",
                             index + 1,
@@ -368,12 +445,14 @@ fn main() -> ExitCode {
                     }
                 }
             }
-            for (code, count) in &op_counts {
+            for (code, (count, min, max)) in &op_counts {
                 println!(
-                    "script_opcode 0x{:02x} {} {}",
+                    "script_opcode 0x{:02x}	{}	{}	{}	{}",
                     code,
                     swf_import::avm1::name_of(*code).unwrap_or("unknown"),
-                    count
+                    count,
+                    min,
+                    max
                 );
             }
             println!(
@@ -383,6 +462,127 @@ fn main() -> ExitCode {
                 refused_records,
                 op_counts.len()
             );
+            // **The handler bodies the movie attaches to its buttons.** Counted and decoded the same
+            // way as the timeline records, and kept separate: a button's press record is behaviour
+            // the movie starts on a click, and merging it into the frame records would claim a
+            // timeline action the file never stated.
+            let handler_bytes: usize = inventory.handlers.iter().map(|one| one.actions.len()).sum();
+            println!(
+                "handler_records {} bytes {} refused {}",
+                inventory.handlers.len(),
+                handler_bytes,
+                inventory.handler_refusals.len()
+            );
+            for (code, refusal_code, message) in &inventory.handler_refusals {
+                println!("handler_refused tag {} {} {}", code, refusal_code, message);
+            }
+            let mut handler_ops: std::collections::BTreeMap<u8, (usize, usize, usize)> =
+                Default::default();
+            let mut handler_decoded = 0usize;
+            let mut handler_bad = 0usize;
+            for (index, handler) in inventory.handlers.iter().enumerate() {
+                match swf_import::avm1::lower(handler.tag, &handler.actions) {
+                    Ok(instructions) => {
+                        handler_decoded += 1;
+                        let mut sequence: Vec<&str> = Vec::new();
+                        for instruction in instructions {
+                            let entry = handler_ops
+                                .entry(instruction.code)
+                                .or_insert((0, usize::MAX, 0));
+                            entry.0 += 1;
+                            entry.1 = entry.1.min(instruction.payload.len());
+                            entry.2 = entry.2.max(instruction.payload.len());
+                            sequence.push(instruction.name);
+                        }
+                        println!(
+                            "handler_record {}	tag {}	character {}	flags 0x{:04x}	ops {}",
+                            index + 1,
+                            handler.tag,
+                            handler.character,
+                            handler.conditions,
+                            sequence.join(" ")
+                        );
+                    }
+                    Err(refusal) => {
+                        handler_bad += 1;
+                        println!(
+                            "handler_refused record {} tag {} {} {}",
+                            index + 1,
+                            handler.tag,
+                            refusal.code,
+                            refusal.message
+                        );
+                    }
+                }
+            }
+            for (code, (count, min, max)) in &handler_ops {
+                println!(
+                    "handler_opcode 0x{:02x}	{}	{}	{}	{}",
+                    code,
+                    swf_import::avm1::name_of(*code).unwrap_or("unknown"),
+                    count,
+                    min,
+                    max
+                );
+            }
+            println!(
+                "handler_lower records {} decoded {} refused {} opcodes {}",
+                inventory.handlers.len(),
+                handler_decoded,
+                handler_bad,
+                handler_ops.len()
+            );
+            // **One machine, every record the movie carries, in file order.** The timeline records
+            // run first, then the handler bodies: a button's press record calls the functions the
+            // frame records defined, which is how the file itself chains them. Each row is what that
+            // record decided, and each write is a variable the movie moved.
+            let series: Vec<(u16, &[u8])> = inventory
+                .actions
+                .iter()
+                .map(|(tag_code, bytes)| (*tag_code, bytes.as_slice()))
+                .chain(
+                    inventory
+                        .handlers
+                        .iter()
+                        .map(|handler| (handler.tag, handler.actions.as_slice())),
+                )
+                .collect();
+            match swf_import::avm1::vm::execute_series(&series, &movie) {
+                Ok(outcomes) => {
+                    let mut moved = std::collections::BTreeSet::new();
+                    for (index, (tag_code, _)) in series.iter().enumerate() {
+                        let one = &outcomes[index];
+                        println!(
+                            "session_record {}	tag {}	tick {:?}	playing {:?}	steps {}	writes {}",
+                            index + 1,
+                            tag_code,
+                            one.tick,
+                            one.playing,
+                            one.steps,
+                            one.writes.len()
+                        );
+                        for (name, value) in &one.writes {{
+                            moved.insert(name.clone());
+                            println!("session_write {}	{}	{}", index + 1, name, value);
+                        }}
+                        for url in &one.urls {
+                            println!("session_url {}	{}", index + 1, url);
+                        }
+                        for (code, message) in &one.refusals {
+                            println!("session_refusal {}	{}	{}", index + 1, code, message);
+                        }
+                    }
+                    println!(
+                        "session_run records {} variables_moved {}",
+                        series.len(),
+                        moved.len()
+                    );
+                }
+                Err(refusal) => println!(
+                    "session_run refused {} {}",
+                    refusal.code, refusal.message
+                ),
+            }
             println!(
                 "bitmaps {} decoded {} refused",
                 inventory.bitmaps.len(),

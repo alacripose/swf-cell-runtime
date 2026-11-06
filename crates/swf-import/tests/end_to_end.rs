@@ -22,6 +22,22 @@ use planet_client::palette::Palette;
 use planet_client::{draw, picture, CellMount, Timeline};
 use planet_package::cellframe::CellFrame;
 
+/// Every byte under `root`, summed; zero when the directory does not exist.
+fn tree_bytes(root: &Path) -> usize {
+    let mut total = 0;
+    if let Ok(entries) = std::fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                total += tree_bytes(&path);
+            } else if let Ok(meta) = std::fs::metadata(&path) {
+                total += meta.len() as usize;
+            }
+        }
+    }
+    total
+}
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -57,13 +73,36 @@ fn the_real_package_carries_twelve_frames_of_pixel_data_and_its_sound_events() {
 
     let frame_path = package.with_extension("frame");
     let document = std::fs::read_to_string(&frame_path).expect("the frame document beside the package");
-    println!("declaration_bytes {}", document.len());
+    // **The payload is the declaration plus every file its rows name.** A stage-sized raster used
+    // to be hexed into the declaration, which stored it twice; the rows now name a file and the
+    // payload is measured as a whole, so the claim "this package carries more than the 512 KiB
+    // constant that used to refuse it" is still asserted — and the declaration is asserted to be
+    // the small part, which is what moving the picture out of it was for.
+    let sidecar_bytes = tree_bytes(&package.with_extension("artifacts"));
+    let payload = document.len() + sidecar_bytes;
+    println!(
+        "declaration_bytes {} sidecar_bytes {} payload_bytes {}",
+        document.len(),
+        sidecar_bytes,
+        payload
+    );
     assert!(
-        document.len() > 512 * 1024,
-        "this package is larger than the 512 KiB constant that used to refuse it ({} bytes)",
+        payload > 512 * 1024,
+        "this package carries more than the 512 KiB constant that used to refuse it ({payload} bytes)"
+    );
+    assert!(
+        document.len() * 2 < payload,
+        "the declaration is the small part of the payload ({} of {payload})",
         document.len()
     );
-    let bound = CellFrame::parse(&document).expect("the grammar reads the declaration it carried");
+    let mut bound = CellFrame::parse(&document).expect("the grammar reads the declaration it carried");
+    // **The payloads the rows name are read here**, exactly as the client's mount reads them: the
+    // raster and audio travel in `<stem>.artifacts/`, and the digest in each row is checked against
+    // the file, so this proof is about the bytes a client would actually decode.
+    let sidecars = package.with_extension("artifacts");
+    bound
+        .resolve_external(&sidecars)
+        .expect("every payload the declaration names is carried beside it");
 
     // All twelve frames: the bound one and the eleven the timeline names.
     assert_eq!(bound.timeline.len(), 11, "eleven later frames beside the bound one");
@@ -81,10 +120,15 @@ fn the_real_package_carries_twelve_frames_of_pixel_data_and_its_sound_events() {
     println!("timeline_frames {} artifacts {}", bound.timeline.len(), bound.artifacts.len());
     for artifact in &carried {
         let text = std::str::from_utf8(&artifact.bytes).expect("a text frame document");
-        let frame = CellFrame::parse(text).expect("every carried frame reads");
+        let mut frame = CellFrame::parse(text).expect("every carried frame reads");
+        frame
+            .resolve_external(&sidecars)
+            .expect("a carried frame's payloads are carried beside the package");
+        // A frame draws either as cell fills or as its own stage-resolution pixels; either way
+        // it is not an empty grid, which is what this asserts.
         assert!(
-            !frame.fills.is_empty(),
-            "frame {} carries fills rather than an empty grid",
+            !frame.fills.is_empty() || !frame.texels.is_empty(),
+            "frame {} carries drawing rows rather than an empty grid",
             frame.id
         );
     }
@@ -109,7 +153,7 @@ fn the_real_package_carries_twelve_frames_of_pixel_data_and_its_sound_events() {
     let bytes = std::fs::read(&package).expect("the package bytes");
     let mut mount = CellMount::new();
     let adopted = mount
-        .adopt_frames(&bytes, &[document.as_str()], 0)
+        .adopt_frames_in(&bytes, &[document.as_str()], Some(&sidecars), 0)
         .expect("the client mounts the package and its timeline");
     let fps = 40.0f32;
     let mut timeline = Timeline::of(adopted, "stage").at_rate(fps);
@@ -161,14 +205,32 @@ fn the_real_package_carries_twelve_frames_of_pixel_data_and_its_sound_events() {
             let painted = picture::paint(&raster).expect("the raster paints");
             let mut distinct: BTreeSet<(u8, u8, u8)> = BTreeSet::new();
             let mut hash = 0xcbf2_9ce4_8422_2325u64;
-            for y in 0..painted.height {
-                for x in 0..painted.width {
-                    if let Some(pixel) = painted.pixel(x, y) {
+            // **A frame paints through one of two lanes.** A cell frame paints its fills; a frame
+            // that carries its own stage-resolution pixels paints those, and its cell raster is
+            // empty by construction. Both are the frame's picture, so both are measured here.
+            let blocks = planet_client::texel::texels_in(frame);
+            if blocks.is_empty() {
+                for y in 0..painted.height {
+                    for x in 0..painted.width {
+                        if let Some(pixel) = painted.pixel(x, y) {
+                            if pixel[3] > 0 {
+                                distinct.insert((pixel[0], pixel[1], pixel[2]));
+                            }
+                            for byte in pixel {
+                                hash ^= u64::from(byte);
+                                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+                            }
+                        }
+                    }
+                }
+            } else {
+                for block in &blocks {
+                    for pixel in &block.pixels {
                         if pixel[3] > 0 {
                             distinct.insert((pixel[0], pixel[1], pixel[2]));
                         }
                         for byte in pixel {
-                            hash ^= u64::from(byte);
+                            hash ^= u64::from(*byte);
                             hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
                         }
                     }
