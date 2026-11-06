@@ -11,6 +11,7 @@
 //! Both client binaries consume the package crate's own receipt and parsed surface; neither
 //! re-implements a frame reader, a surface parser or a second transport (AGENTS.md §2).
 
+pub mod approximation;
 pub mod audio;
 pub mod axis;
 pub mod batch;
@@ -27,6 +28,7 @@ pub mod picture;
 pub mod render;
 pub mod root;
 pub mod scene;
+pub mod sprite;
 pub mod texel;
 pub mod script;
 pub mod timeline;

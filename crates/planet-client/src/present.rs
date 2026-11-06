@@ -78,3 +78,74 @@ pub fn bytes(instances: &[Instance]) -> Vec<u8> {
     }
     out
 }
+
+/// **One sprite instance: where the texture goes, which part of it, and which layer.** The rectangle
+/// is clip space in the same convention as [`Instance`]; `uv` is the bitmap's own corner rectangle
+/// inside its padded layer, so padding is never sampled; `layer` is the block's index in the frame's
+/// carried bitmaps.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpriteInstance {
+    pub rect: [f32; 4],
+    pub uv: [f32; 4],
+    pub layer: [f32; 4],
+}
+
+impl SpriteInstance {
+    /// Bytes per instance: twelve floats.
+    pub const STRIDE: u32 = 48;
+
+    pub fn bytes(&self) -> [u8; 48] {
+        let mut out = [0u8; 48];
+        for (index, value) in self
+            .rect
+            .iter()
+            .chain(self.uv.iter())
+            .chain(self.layer.iter())
+            .enumerate()
+        {
+            out[index * 4..index * 4 + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        out
+    }
+}
+
+impl Instance {
+    /// Every instance's bytes, for the coloured-quad buffer.
+    pub fn all(instances: &[Instance]) -> Vec<u8> {
+        bytes(instances)
+    }
+}
+
+/// **Project one rectangle per texel row into textured instances.** `layer_size` is the padded
+/// texture-layer size, so `uv` covers exactly the bitmap and no padding texel is ever sampled.
+pub fn sprite_instances(
+    sprites: &[crate::batch::Sprite],
+    layer_size: (u32, u32),
+    viewport: (u32, u32),
+) -> Vec<SpriteInstance> {
+    let width = viewport.0.max(1) as f32;
+    let height = viewport.1.max(1) as f32;
+    let (lw, lh) = (layer_size.0.max(1) as f32, layer_size.1.max(1) as f32);
+    sprites
+        .iter()
+        .map(|sprite| SpriteInstance {
+            rect: [
+                2.0 * sprite.x as f32 / width - 1.0,
+                1.0 - 2.0 * sprite.y as f32 / height,
+                2.0 * sprite.w as f32 / width,
+                -2.0 * sprite.h as f32 / height,
+            ],
+            uv: [0.0, 0.0, sprite.block_w as f32 / lw, sprite.block_h as f32 / lh],
+            layer: [sprite.layer as f32, 0.0, 0.0, 0.0],
+        })
+        .collect()
+}
+
+/// The sprite instances' bytes, one after another.
+pub fn sprite_bytes(instances: &[SpriteInstance]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(instances.len() * SpriteInstance::STRIDE as usize);
+    for instance in instances {
+        out.extend_from_slice(&instance.bytes());
+    }
+    out
+}

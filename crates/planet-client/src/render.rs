@@ -78,6 +78,7 @@ fn fragment(in: VertexOut) -> @location(0) vec4<f32> {
 }
 "#;
 
+
 /// What a window shows: a title and the lines beneath it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Scene {
@@ -105,6 +106,10 @@ pub struct FrameBatch {
     pub id: String,
     /// The frame's draw batch, in picture pixels.
     pub quads: Vec<Quad>,
+    /// One textured rectangle per `texel` row: the frame's sprites, by texture reference.
+    pub sprites: Vec<crate::batch::Sprite>,
+    /// The frame's carried bitmap blocks, in artifact order — the texture array's layers.
+    pub bitmaps: Vec<planet_package::texels::Texels>,
 }
 
 /// **The frame plan: one carried frame in, its batch out.** The loader plans a frame when a tick
@@ -148,6 +153,8 @@ struct State {
     instances: wgpu::Buffer,
     instance_count: u32,
     instance_capacity: u64,
+    /// The sprite pass: texture array, sampler and instances, owned in one place.
+    sprites: crate::sprite::SpritePass,
 }
 
 impl State {
@@ -271,6 +278,8 @@ impl State {
             queue.write_buffer(&instances, 0, &initial);
         }
 
+        let sprites = crate::sprite::SpritePass::new(&device, format);
+
         State {
             window,
             surface,
@@ -289,6 +298,7 @@ impl State {
             instances,
             instance_count: (initial.len() / Instance::STRIDE as usize) as u32,
             instance_capacity: capacity,
+            sprites,
         }
     }
 
@@ -312,6 +322,20 @@ impl State {
             self.instance_capacity = bytes.len() as u64;
         }
         self.queue.write_buffer(&self.instances, 0, &bytes);
+        self.sprites
+            .set_viewport(&self.queue, (self.config.width, self.config.height));
+    }
+
+    /// Hand the frame's carried bitmaps to the GPU as one texture array. Each block is a layer
+    /// padded to the largest block's size; uv covers only the block, so padding is never sampled.
+    fn set_sprites(
+        &mut self,
+        sprites: Vec<crate::batch::Sprite>,
+        bitmaps: Vec<planet_package::texels::Texels>,
+    ) {
+        let viewport = (self.config.width, self.config.height);
+        self.sprites
+            .set(&self.device, &self.queue, sprites, bitmaps, viewport);
     }
 
     /// Swap the drawn frame, keeping the device and the pipeline: the picture changes, the window
@@ -358,6 +382,10 @@ impl State {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
+        // **The text pass draws an empty body.** The run's record (root, package, frames, programs)
+        // stays on the debug console; the window is the movie. Nothing is filtered here, because
+        // nothing is drawn: a glyph column cannot come from an empty buffer, and the margin
+        // artefacts a capture shows are the desktop behind the window border.
         self.renderer
             .prepare(
                 &self.device,
@@ -411,6 +439,8 @@ impl State {
                 pass.set_vertex_buffer(0, self.instances.slice(..));
                 pass.draw(0..6, 0..self.instance_count);
             }
+            // The sprites sample the frame's carried bitmaps; no pixel was baked for them.
+            self.sprites.draw(&mut pass);
             self.renderer
                 .render(&self.atlas, &self.viewport, &mut pass)
                 .expect("text drawn");
@@ -418,6 +448,23 @@ impl State {
         self.queue.submit(Some(encoder.finish()));
         frame.present();
         Ok(())
+    }
+}
+
+/// **A tick trace, when the run names one.** The debug console is a window, not a pipe, so a harness
+/// cannot read what the loop printed. `PLANET_TRACE` names a file the loop appends one line to per
+/// shown tick: the tick, the frame it landed on, and the quads the plan produced for it.
+fn trace(line: &str) {
+    let Some(path) = std::env::var_os("PLANET_TRACE") else {
+        return;
+    };
+    use std::io::Write;
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(file, "{line}");
     }
 }
 
@@ -443,6 +490,15 @@ struct App {
     /// The carried frame currently uploaded, so a tick that lands on the same frame costs no upload
     /// and no plan.
     shown: usize,
+    /// The movie frame last reported as not carried, so a hold is named once per movie frame rather
+    /// than once per displayed frame.
+    held: Option<u32>,
+    /// The movie frame the timeline is on. It advances one frame per movie tick while the timeline
+    /// plays, and it holds on the last frame the movie declares: a loop is a `goto` the movie's own
+    /// script states, never a wrap this client invents by counting ticks modulo the frame count.
+    frame: u64,
+    /// The movie tick the frame count was last advanced from.
+    last_frame_tick: Option<u64>,
     /// When the previous opportunity was offered.
     last: std::time::Instant,
     /// Opportunities offered, printed so a run can show the stream rate independently of the tick.
@@ -466,9 +522,12 @@ impl ApplicationHandler for App {
                 )
                 .expect("a window"),
         );
+        // **The window shows the movie, not the client's own listing.** The scene's lines are the
+        // run's record (root, package, frames, programs) and they stay on the debug console; the
+        // body handed to the text pass is empty so the picture is the page, not a description of it.
         self.state = Some(State::new(
             window.clone(),
-            self.scene.body(),
+            String::new(),
             self.quads.clone(),
         ));
         // **The first frame is planned, the rest when a tick asks for them.** A full game carries
@@ -478,6 +537,7 @@ impl ApplicationHandler for App {
             match plan(frame) {
                 Ok(batch) => {
                     if let Some(state) = self.state.as_mut() {
+                        state.set_sprites(batch.sprites, batch.bitmaps);
                         state.set_frame(batch.quads);
                     }
                     self.shown = 0;
@@ -530,10 +590,51 @@ impl ApplicationHandler for App {
                     let dropped = self.stream.dropped();
                     let offers = self.stream.opportunities();
                     self.draws += 1;
-                    // **Any tick lands on a carried frame.** The index wraps over however many
-                    // frames the package carries, so the loader serves a game's whole timeline over
-                    // the tick rather than stopping at the first dozen.
-                    let index = (tick % self.carried.len() as u64) as usize;
+                    // **The movie's own timeline decides the stage.** The period is the highest
+                    // frame order the movie's frames carry - the movie's own numbering, not a count of
+                    // what happened to arrive - and a tick lands on the frame the movie gives that
+                    // order. A frame the movie names but the package does not carry is held and named
+                    // once: the client never substitutes another frame to keep the picture moving.
+                    let period = self
+                        .carried
+                        .iter()
+                        .map(|frame| frame.order)
+                        .max()
+                        .unwrap_or(1)
+                        .max(1) as u64;
+                    // **The movie's own timeline moves the stage.** The frame advances by the ticks
+                    // the timeline earned while playing, a jump backwards in the tick is the script's
+                    // own `goto`, and the last frame the movie declares is held: a loop is a `goto`
+                    // the movie states, not a modulo the client invents.
+                    // **The stage moves when the movie's script moves it, and never on the clock.**
+                    // `swf1`'s frames are game states, not an animation: only the file's own actions
+                    // decide which one is on screen. A program that ran and decided sets the frame it
+                    // went to; with no such decision the timeline stays where it opened, and the
+                    // clock earns ticks without touching the picture.
+                    if step.programs > 0 {
+                        self.frame = step.tick.saturating_add(1);
+                    } else if self.last_frame_tick.is_none() {
+                        self.frame = 1;
+                    }
+                    self.last_frame_tick = Some(tick);
+                    let movie_frame = self.frame.clamp(1, period) as u32;
+                    let found = self
+                        .carried
+                        .iter()
+                        .position(|frame| frame.order == movie_frame);
+                    match found {
+                        Some(_) => self.held = None,
+                        None if self.held != Some(movie_frame) => {
+                            self.held = Some(movie_frame);
+                            let last = self.carried.len() - 1;
+                            eprintln!(
+                                "movie frame {movie_frame} of {period} not carried; holding {}",
+                                self.carried[self.shown.min(last)].id
+                            );
+                        }
+                        None => {}
+                    }
+                    let index = found.unwrap_or(self.shown.min(self.carried.len() - 1));
                     if index != self.shown {
                         self.shown = index;
                         // **The frame's own sounds start on the tick that shows it.** The start is
@@ -570,14 +671,42 @@ impl ApplicationHandler for App {
                                         step.scripted,
                                         step.playing
                                     );
+                                    trace(&format!(
+                                        "tick {tick} frame {} quads {} sprites {} bitmaps {}",
+                                        batch.id,
+                                        batch.quads.len(),
+                                        batch.sprites.len(),
+                                        batch.bitmaps.len()
+                                    ));
                                     if let Some(state) = self.state.as_mut() {
-                                        state.set_frame(batch.quads);
+                                        // **The title names the frame being shown**, so a capture of
+                                        // the live window states which carried frame it is.
+                                        state.window.set_title(&format!(
+                                            "{} — {} — planet client",
+                                            self.scene.title, batch.id
+                                        ));
+                                        state.set_sprites(batch.sprites, batch.bitmaps);
+                        state.set_frame(batch.quads);
                                     }
                                 }
-                                Err(why) => eprintln!(
-                                    "movie tick {tick} frame {} not planned: {why}",
-                                    frame.id
-                                ),
+                                Err(why) => {
+                                    eprintln!(
+                                        "movie tick {tick} frame {} refused: {why}",
+                                        frame.id
+                                    );
+                                    // **A refusal clears the picture.** Leaving the previous frame
+                                    // up would still be a picture of something this frame does not
+                                    // say, so the surface is emptied and the title names the frame
+                                    // the refusal belongs to.
+                                    if let Some(state) = self.state.as_mut() {
+                                        state.set_sprites(Vec::new(), Vec::new());
+                                        state.set_frame(Vec::new());
+                                        state.window.set_title(&format!(
+                                            "{} — {} — refused",
+                                            self.scene.title, frame.id
+                                        ));
+                                    }
+                                }
                             }
                         }
                     }
@@ -627,9 +756,10 @@ impl App {
         self.router = router;
         self.shown = usize::MAX;
         self.last = std::time::Instant::now();
-        let body = self.scene.body();
+        let body = String::new();
         if let Some(state) = self.state.as_mut() {
             state.set_body(&body);
+            state.set_sprites(Vec::new(), Vec::new());
             state.set_frame(Vec::new());
             state
                 .window
@@ -640,6 +770,7 @@ impl App {
             match plan(frame) {
                 Ok(batch) => {
                     if let Some(state) = self.state.as_mut() {
+                        state.set_sprites(batch.sprites, batch.bitmaps);
                         state.set_frame(batch.quads);
                     }
                     self.shown = 0;
@@ -869,6 +1000,9 @@ fn run_app(
         script: crate::script::Driver::with_programs(programs),
         score,
         shown: usize::MAX,
+        frame: 1,
+        last_frame_tick: None,
+        held: None,
         last: std::time::Instant::now(),
         draws: 0,
         on_drop,

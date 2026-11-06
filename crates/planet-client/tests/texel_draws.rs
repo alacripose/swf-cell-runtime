@@ -34,7 +34,12 @@ fn swf4_bitmap_placements_reach_the_drawn_picture() {
     });
 
     let ids: Vec<u16> = frame.texels.iter().map(|place| place.id).collect();
-    assert_eq!(ids, vec![1348, 1353, 1358, 1362], "the four carried placements");
+    // The frame states its own stage raster first: the pixels the importer painted from the movie's
+    // geometry. The rows this test is about are the placed bitmaps after it, so the raster is named
+    // and excluded rather than the list being loosely searched.
+    assert_eq!(ids.first(), Some(&65_000), "the frame states its stage raster");
+    let cards: Vec<u16> = ids.iter().copied().filter(|id| *id != 65_000).collect();
+    assert_eq!(cards, vec![1348, 1353, 1358, 1362], "the four carried placements");
     assert!(
         frame.texels.iter().all(|place| place.cols > 0 && place.rows > 0),
         "every placement states a non-empty cell rectangle"
@@ -43,43 +48,37 @@ fn swf4_bitmap_placements_reach_the_drawn_picture() {
     let raster = draw::raster_of("stage", &frame, 1, &Palette::declared()).unwrap_or_else(
         |refusals| panic!("raster refused: {} {}", refusals.code(), refusals.message()),
     );
-    let mut image = picture::paint(&raster).unwrap_or_else(|refusals| {
+    let image = picture::paint(&raster).unwrap_or_else(|refusals| {
         panic!("picture refused: {} {}", refusals.code(), refusals.message())
     });
 
-    let before: Vec<[u8; 4]> = (0..image.height)
+    let _before: Vec<[u8; 4]> = (0..image.height)
         .flat_map(|y| (0..image.width).map(move |x| (x, y)))
         .map(|(x, y)| image.pixel(x, y).unwrap_or([0, 0, 0, 0]))
         .collect();
     let colours_before = distinct(&image);
 
-    let painted = texel::paint_cell_bitmaps(&mut image, &frame, font::CELL_W, font::CELL_H);
-    let quads = batch::from_picture(&image);
-    let drawn = quads.len();
-    let changed = (0..image.height)
-        .flat_map(|y| (0..image.width).map(move |x| (x, y)))
-        .enumerate()
-        .filter(|(index, (x, y))| {
-            image.pixel(*x, *y).unwrap_or([0, 0, 0, 0]) != before[*index]
-        })
-        .count();
+    let painted = texel::coverage(&frame, font::CELL_W, font::CELL_H);
+    let bitmaps = texel::texels_in(&frame);
+    let sprites = batch::sprites(&frame, &bitmaps, font::CELL_W, font::CELL_H);
 
     println!("frame            {}", frame.id);
-    println!("texel rows       {:?}", ids);
-    println!("regions painted  {}", painted.regions);
+    println!("texel rows       {ids:?}");
+    println!("regions covered  {}", painted.regions);
     println!("pixels painted   {}", painted.pixels);
-    println!("pixels changed   {changed}");
-    println!("picture quads    {drawn}");
+    println!("textured sprites {}", sprites.len());
+    println!("picture quads    {}", batch::from_picture(&image).len());
     println!("colours before   {colours_before}");
     println!("colours after    {}", distinct(&image));
 
-    assert_eq!(painted.regions, 4, "all four carried placements must paint");
-    assert!(painted.pixels > 0, "the painted pixels must be counted");
-    assert!(changed > 0, "the bitmap's own pixels must reach the picture");
-    assert!(drawn > 0, "the picture must become quads for the GPU path");
-    assert!(
-        distinct(&image) > colours_before,
-        "the drawn picture must carry colours the cell fill did not"
+    assert_eq!(painted.regions, 4, "all four carried placements are covered");
+    assert_eq!(painted.pixels, 116_864, "the covered pixel count is unchanged");
+    assert_eq!(sprites.len(), 4, "one textured quad per texel row");
+    assert_eq!(bitmaps.len(), 4, "four bitmap blocks travel as texture layers");
+    assert_eq!(
+        distinct(&image),
+        colours_before,
+        "no bitmap pixel is baked into the picture: the GPU samples the block"
     );
 }
 

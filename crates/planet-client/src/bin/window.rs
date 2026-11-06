@@ -67,12 +67,30 @@ fn packages_under(root: &Path) -> Vec<PathBuf> {
             }
         }
     }
-    found.sort();
+    // **Name order, not mtime.** The series plays in its own numbering, so a freshly imported or
+    // touched package cannot jump in front of `swf1`; the entry point is the first name.
+    found.sort_by(|left, right| left.1.cmp(&right.1));
     found.into_iter().map(|(_, path)| path).collect()
 }
 
-fn newest_package(root: &Path) -> Option<PathBuf> {
-    packages_under(root).pop()
+/// **The series entry.** A run opens `swf1`: the bloon imports name their movies `swf1`..`swf4`, and
+/// the first of them is the entry point. A tree with no `swf1` opens the first `swf*` package, and a
+/// tree with neither falls back to the first package by name. Selection reads the package's own id,
+/// never the file system's clock and never which import happened to finish last.
+fn first_package(root: &Path) -> Option<PathBuf> {
+    let packages = packages_under(root);
+    let id = |path: &PathBuf| {
+        path.file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    packages
+        .iter()
+        .find(|path| id(path) == "swf1")
+        .or_else(|| packages.iter().find(|path| id(path).starts_with("swf")))
+        .or_else(|| packages.first())
+        .cloned()
 }
 
 /// Every frame document beside the package, in file-name order. The package's own directory is the
@@ -92,13 +110,20 @@ fn frame_documents(dir: &Path) -> Vec<String> {
         .collect()
 }
 
-/// The frame rate the scene already states, e.g. `frames 12 at 40 fps`.
-fn declared_fps(lines: &[String]) -> f32 {
-    for line in lines {
-        if let Some(rest) = line.split(" at ").nth(1) {
-            if let Some(number) = rest.split_whitespace().next() {
-                if let Ok(fps) = number.parse::<f32>() {
-                    return fps;
+/// The movie's declared rate, read from the surface's own `frames at N fps` row - the number the
+/// importer took from the SWF header. The scene's own lines cannot answer this: its fill lines read
+/// `paper fill-0 at (0, 0) for 80 cells`, so a scan for " at " finds `(0,` and no rate, which is why
+/// every run used to start at zero and never leave the first frame. A surface that states no rate
+/// answers zero, which `Timeline` treats as undeclared rather than as a cadence to invent.
+fn declared_fps(surface: &planet_package::surface::Surface) -> f32 {
+    for window in &surface.windows {
+        for node in &window.nodes {
+            if let Some(position) = node.value.find(" frames at ") {
+                let rest = &node.value[position + " frames at ".len()..];
+                if let Some(number) = rest.split_whitespace().next() {
+                    if let Ok(fps) = number.parse::<f32>() {
+                        return fps;
+                    }
                 }
             }
         }
@@ -159,7 +184,7 @@ fn empty(title: String, lines: Vec<String>) -> Loaded {
 /// it found nothing.
 fn opened(root: &Path, package: Option<PathBuf>) -> Loaded {
     let generated = root.join("generated");
-    let path = match package.or_else(|| newest_package(root)) {
+    let path = match package.or_else(|| first_package(root)) {
         Some(path) => path,
         None => {
             return empty(
@@ -187,7 +212,10 @@ fn opened(root: &Path, package: Option<PathBuf>) -> Loaded {
     let documents = frame_documents(&dir);
     let views: Vec<&str> = documents.iter().map(String::as_str).collect();
     let mut mount = CellMount::new();
-    let adopted = match mount.adopt_frames(&bytes, &views, 0) {
+    // **The payloads the frame documents name live beside the package**, under `<stem>.artifacts`;
+    // the importer wrote each one there and the rows carry the digests the reader checks.
+    let origin = path.with_extension("artifacts");
+    let adopted = match mount.adopt_frames_in(&bytes, &views, Some(&origin), 0) {
         Ok(adopted) => adopted,
         Err(refusals) => {
             return empty(
@@ -202,7 +230,7 @@ fn opened(root: &Path, package: Option<PathBuf>) -> Loaded {
     };
     let router = Router::new(&adopted.surface);
     let mut shown = scene::from_adopted(adopted);
-    let fps = declared_fps(&shown.lines);
+    let fps = declared_fps(&adopted.surface);
     let timeline = Timeline::of(adopted, "stage").at_rate(fps);
     eprintln!(
         "root {} package {} timeline {} frames at {fps} fps ({} rate units, fixed point), {} ns a frame",
@@ -313,17 +341,25 @@ fn opened(root: &Path, package: Option<PathBuf>) -> Loaded {
     }
 
     let plan: FramePlan = Box::new(move |frame: &planet_package::CellFrame| {
+        // **Art is never approximated by cells.** Where the package states content or animation it
+        // does not carry, the plan refuses by name and paints nothing.
+        planet_client::approximation::refuse(frame)
+            .map_err(|refused| format!("{} {}", refused.code, refused.message))?;
         let palette = Palette::declared();
         let raster = draw::raster_of("stage", frame, 1, &palette)
             .map_err(|refusals| format!("{} {}", refusals.code(), refusals.message()))?;
         let mut image = picture::paint(&raster)
             .map_err(|refusals| format!("{} {}", refusals.code(), refusals.message()))?;
-        // **The frame's bitmaps are drawn, not averaged.** A `texel` row names the carried block and
-        // its rectangle, so the picture is the file's own pixels wherever the file supplied them.
-        texel::paint_cell_bitmaps(&mut image, frame, font::CELL_W, font::CELL_H);
+        // **The frame's bitmaps are textures, not baked pixels.** A `texel` row names the carried
+        // block and its rectangle; the block travels to the GPU as a layer and the rectangle becomes
+        // one textured quad, so nothing copies the bitmap through the picture first.
+        let bitmaps = texel::texels_in(frame);
+        let sprites = batch::sprites(frame, &bitmaps, font::CELL_W, font::CELL_H);
         Ok(FrameBatch {
             id: frame.id.clone(),
             quads: batch::from_picture(&image),
+            sprites,
+            bitmaps,
         })
     });
     Loaded {

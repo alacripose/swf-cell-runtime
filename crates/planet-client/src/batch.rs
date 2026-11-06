@@ -75,6 +75,50 @@ pub fn from_picture(picture: &crate::picture::Picture) -> Vec<Quad> {
     quads
 }
 
+/// **One sprite, by texture reference.** A `texel` row names a carried bitmap and the cell rectangle
+/// it covers; this is that rectangle in picture pixels plus the index of its block in the frame's
+/// carried bitmaps. Nothing here reads a pixel: the bitmap travels as a package artifact and the GPU
+/// samples it, which is the texture-reference path `SWF_CELL_PACKAGE_IMPLEMENTATION_PLAN_v3.md:416`
+/// names and the reason a four-card frame costs four quads instead of a baked picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sprite {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    /// The block's own size in pixels. The cell rectangle scales it, so this is what uv covers.
+    pub block_w: u32,
+    pub block_h: u32,
+    /// Index into the frame's carried bitmap blocks, in artifact order.
+    pub layer: u32,
+}
+
+/// One sprite per `texel` row, in row order. A row whose block the frame does not carry is skipped,
+/// because there is nothing to draw rather than a colour to invent.
+pub fn sprites(
+    frame: &planet_package::CellFrame,
+    bitmaps: &[planet_package::texels::Texels],
+    cell_w: u32,
+    cell_h: u32,
+) -> Vec<Sprite> {
+    let mut out = Vec::new();
+    for place in &frame.texels {
+        let Some(layer) = bitmaps.iter().position(|block| block.id == place.id) else {
+            continue;
+        };
+        out.push(Sprite {
+            x: place.col * cell_w,
+            y: place.row * cell_h,
+            w: place.cols * cell_w,
+            h: place.rows * cell_h,
+            block_w: u32::from(bitmaps[layer].width),
+            block_h: u32::from(bitmaps[layer].height),
+            layer: layer as u32,
+        });
+    }
+    out
+}
+
 /// **Project one drawn frame.** Paper runs coalesced, then ink runs, in the frame's own order.
 ///
 /// A character the font cannot draw is refused (`cellframe-glyph`) with the window, the frame and the

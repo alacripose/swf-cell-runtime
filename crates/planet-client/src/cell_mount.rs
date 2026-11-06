@@ -121,6 +121,18 @@ impl CellMount {
         frames: &[&str],
         at: u64,
     ) -> Result<&Adopted, Refusals> {
+        self.adopt_frames_in(bytes, frames, None, at)
+    }
+
+    /// **Adopt one package and read the files its frames name.** `origin` is the directory those
+    /// payloads live in; `None` is the inline-only adoption [`CellMount::adopt_frames`] performs.
+    pub fn adopt_frames_in(
+        &mut self,
+        bytes: &[u8],
+        frames: &[&str],
+        origin: Option<&std::path::Path>,
+        at: u64,
+    ) -> Result<&Adopted, Refusals> {
         let package = match package_owner::decode(bytes) {
             Ok(package) => package,
             Err(refusal) => {
@@ -135,7 +147,7 @@ impl CellMount {
         }
         let sequence = self.adopted.len() as u64 + 1;
         let loaded =
-            planet_package::load_declared(&package, frames, sequence, sequence - 1, at)?;
+            planet_package::load_declared_in(&package, frames, origin, sequence, sequence - 1, at)?;
         let mount = loaded.mount()?;
         self.adopted.push(Adopted {
             receipt: mount.receipt.clone(),
