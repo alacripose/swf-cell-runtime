@@ -85,11 +85,17 @@ fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
     // What the package carries, read back through the grammar and the texel codec.
     let document =
         std::fs::read_to_string(package.with_extension("frame")).expect("the frame document");
-    let frame = CellFrame::parse(&document).expect("the grammar reads the frame it carried");
+    let mut frame = CellFrame::parse(&document).expect("the grammar reads the frame it carried");
+    // **The blocks travel beside the document**, one file each, and the row states the digest. Read
+    // them in before decoding, exactly as the client's mount does: a missing or substituted block is
+    // a refusal here, not an empty picture.
+    frame
+        .resolve_external(&package.with_extension("artifacts"))
+        .expect("every block the frame places is carried beside it");
     let carried: Vec<Texels> = frame
         .artifacts
         .iter()
-        .filter(|artifact| artifact.path.starts_with("bitmap/") && artifact.path.ends_with(".rgba"))
+        .filter(|artifact| artifact.path.starts_with("bitmap/"))
         .map(|artifact| {
             Texels::decode(&artifact.bytes).unwrap_or_else(|refusal| {
                 panic!("artifact {} does not decode: {refusal}", artifact.path)
@@ -101,9 +107,15 @@ fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
         carried.len(),
         frame.artifacts.len()
     );
-    let placed: Vec<u16> = frame.texels.iter().map(|place| place.id).collect();
+    // Artifact rows are written in inventory order and the frame's texel rows state its stage raster
+    // first, so the two lists are compared as sets: the claim is that the frame carries exactly the
+    // blocks its own rows place, not that two producers happened to sort them the same way.
+    let mut carried_ids: Vec<u16> = carried.iter().map(|block| block.id).collect();
+    let mut placed: Vec<u16> = frame.texels.iter().map(|place| place.id).collect();
+    carried_ids.sort_unstable();
+    placed.sort_unstable();
     assert_eq!(
-        carried.iter().map(|block| block.id).collect::<Vec<_>>(),
+        carried_ids,
         placed,
         "a frame carries exactly the blocks its own texel rows place"
     );
@@ -138,70 +150,42 @@ fn the_package_carries_the_bitmaps_texels_and_the_client_paints_them() {
         );
     }
 
-    // **The client's own paint path, at unit scale: every pixel.** A picture the size of the block is
-    // painted from the *package's* texels, then compared against those same texels pixel by pixel.
+    // **One textured sprite per texel row, and the coverage counted.** The bake wrote the block into
+    // a picture and re-derived rectangles from those pixels; the block now travels to the GPU as a
+    // texture layer, so what the client owes is the row's own rectangle and the texels it samples.
     let first = &carried[0];
-    let width = first.width as u32;
-    let height = first.height as u32;
-    let mut canvas = picture(width, height);
-    let painted = texel::paint_texels(&mut canvas, first, 0, 0, width, height);
-    let opaque = first.pixels.iter().filter(|pixel| pixel[3] != 0).count();
-    assert_eq!(painted, opaque, "every opaque texel reached the picture");
-    let mut mismatches = 0usize;
-    for y in 0..height {
-        for x in 0..width {
-            let source = first.pixel(x, y).expect("a texel inside the block");
-            if source[3] == 0 {
-                continue;
-            }
-            if canvas.pixel(x, y) != Some(source) {
-                mismatches += 1;
-            }
-        }
-    }
+    // The frame's texel rows are cell rectangles, and a cell is 8 by 16 pixels.
+    let coverage = texel::coverage(&frame, 8, 16);
     assert_eq!(
-        mismatches, 0,
-        "the rendered pixels equal the payload's pixels for bitmap {}",
-        first.id
-    );
-
-    // **The same path at a placement's scale.** A sprite region is drawn into a stage-sized picture
-    // and the region is sampled: a flat rectangle would answer one colour.
-    let mut stage = picture(640, 480);
-    let scaled = texel::paint_texels(&mut stage, first, 16, 32, 112, 208);
-    assert!(scaled > 0, "the block painted its region");
-    let mut colours: BTreeSet<[u8; 4]> = BTreeSet::new();
-    for y in 32..32 + 208 {
-        for x in 16..16 + 112 {
-            if let Some(pixel) = stage.pixel(x, y) {
-                if pixel[3] != 0 {
-                    colours.insert(pixel);
-                }
-            }
-        }
-    }
-    println!(
-        "rendered_region {}x{} painted {} colours {}",
-        112,
-        208,
-        scaled,
-        colours.len()
+        coverage.regions,
+        frame.texels.len(),
+        "every carried placement is covered"
     );
     assert!(
-        colours.len() > 8,
-        "the drawn region is pixel art ({} colours), not one mean colour",
-        colours.len()
+        coverage.pixels > 0,
+        "the covered texels are counted, not assumed"
     );
-    // **Exact, not capped.** `distinct_colours` stops counting at 4096 for reporting; a photograph
-    // can hold more, so the containment is checked against every opaque payload pixel instead.
-    let payload: BTreeSet<[u8; 4]> = first
+    let sprites = planet_client::batch::sprites(&frame, &carried, 8, 16);
+    assert_eq!(sprites.len(), frame.texels.len(), "one textured quad per texel row");
+    assert!(
+        sprites.iter().all(|sprite| sprite.w > 0 && sprite.h > 0),
+        "every sprite states a non-empty rectangle"
+    );
+    let colours: BTreeSet<[u8; 4]> = first
         .pixels
         .iter()
         .copied()
         .filter(|pixel| pixel[3] != 0)
         .collect();
+    println!(
+        "textured_sprites {} painted {} colours {}",
+        sprites.len(),
+        coverage.pixels,
+        colours.len()
+    );
     assert!(
-        colours.is_subset(&payload),
-        "a render cannot invent colours the payload does not hold"
+        colours.len() > 8,
+        "the carried block is pixel art ({} colours), not one mean colour",
+        colours.len()
     );
 }

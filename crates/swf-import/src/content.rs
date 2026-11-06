@@ -205,6 +205,10 @@ pub struct Inventory {
     /// carried byte for byte, so the package holds the script the file states, and executing it
     /// remains the canonical program lane's decision (`AGENTS.md` §12) rather than this reader's.
     pub actions: Vec<(u16, Vec<u8>)>,
+    /// **The bodies the movie attaches to its buttons and clips**, in stream order, payload included.
+    pub handlers: Vec<crate::handlers::Handler>,
+    /// Handler bodies this reader could not locate, each named by code and message.
+    pub handler_refusals: Vec<(u16, String, String)>,
     /// **Every lossless bitmap payload, decoded to pixels.** A `DefineBitsLossless` body states a
     /// colour table or packed channels and a zlib stream; this is what those bytes say, so a client
     /// can draw the file's own texels instead of a stand-in colour.
@@ -410,7 +414,21 @@ pub fn survey(header: &Header, tags: &[Tag]) -> Result<Inventory, Refusal> {
             }
             // Every definition that states an identifier and then a bounds rectangle is a character
             // the display list can place: shapes, morph shapes, buttons and edit-text fields.
-            2 | 22 | 32 | 83 | 34 | 37 | 46 | 84 => shape_into(body, tag, &mut inventory)?,
+            7 | 34 => {
+                if tag.code == 34 {
+                    shape_into(body, tag, &mut inventory)?;
+                }
+                let slice = &body[tag.at..tag.at + tag.length];
+                match crate::handlers::of_tag(tag, slice) {
+                    Ok(found) => inventory.handlers.extend(found),
+                    Err(refusal) => inventory.handler_refusals.push((
+                        tag.code,
+                        refusal.code.to_string(),
+                        refusal.message,
+                    )),
+                }
+            }
+            2 | 22 | 32 | 83 | 37 | 46 | 84 => shape_into(body, tag, &mut inventory)?,
             11 | 33 => text_into(body, tag, &mut inventory)?,
             39 => {
                 if tag.length < 4 {

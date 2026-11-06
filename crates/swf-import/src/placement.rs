@@ -782,11 +782,66 @@ pub struct ScriptRecord {
 }
 
 /// The movie's scripts and its frame labels, in stream order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Scene {
+    pub name: String,
+    pub first: u32,
+    pub frames: u32,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Scripts {
     pub records: Vec<ScriptRecord>,
-    /// `(label, frame)` rows from tag 43 (`FrameLabel`), the frame being the one the label names.
+    /// `(label, frame)` rows from tag 43 (`FrameLabel`) and tag 86's label table, absolute.
     pub labels: Vec<(String, u32)>,
+    /// The scenes tag 86 declares, in its own order.
+    pub scenes: Vec<Scene>,
+}
+
+fn encoded_u32(bytes: &[u8], at: usize) -> Option<(u32, usize)> {
+    let mut value: u32 = 0;
+    for index in 0..5 {
+        let byte = *bytes.get(at + index)?;
+        value |= u32::from(byte & 0x7f) << (7 * index);
+        if byte & 0x80 == 0 {
+            return Some((value, at + index + 1));
+        }
+    }
+    None
+}
+
+fn cstring(bytes: &[u8], at: usize) -> Option<(&str, usize)> {
+    let end = at + bytes.get(at..)?.iter().position(|byte| *byte == 0)?;
+    std::str::from_utf8(&bytes[at..end])
+        .ok()
+        .map(|text| (text, end + 1))
+}
+
+/// Tag 86: scenes by offset, then labels whose frame numbers are offsets inside a scene.
+fn scene_table(bytes: &[u8]) -> Option<(Vec<Scene>, Vec<(String, u32)>)> {
+    let (count, mut at) = encoded_u32(bytes, 0)?;
+    let mut scenes = Vec::new();
+    for _ in 0..count {
+        let (first, next) = encoded_u32(bytes, at)?;
+        let (name, next) = cstring(bytes, next)?;
+        at = next;
+        scenes.push(Scene {
+            name: name.to_string(),
+            first,
+            frames: 0,
+        });
+    }
+    let (labels, mut at) = encoded_u32(bytes, at)?;
+    let mut rows = Vec::new();
+    for _ in 0..labels {
+        let (frame, next) = encoded_u32(bytes, at)?;
+        let (name, next) = cstring(bytes, next)?;
+        at = next;
+        let scene = scenes.iter().rev().find(|scene| scene.first <= frame);
+        let absolute = scene.map(|scene| scene.first + frame).unwrap_or(frame);
+        rows.push((name.to_string(), absolute));
+    }
+    Some((scenes, rows))
 }
 
 /// **Read the movie's behaviour and its labels in one pass.** A `FrameLabel` names the frame the
@@ -824,7 +879,23 @@ pub fn scripts(tags: &[Tag], body: &[u8]) -> Scripts {
                     }
                 }
             }
+            86 if !slice.is_empty() => {
+                if let Some((scenes, labels)) = scene_table(slice) {
+                    for (name, absolute) in labels {
+                        scripts.labels.push((name, absolute));
+                    }
+                    scripts.scenes = scenes;
+                }
+            }
             _ => {}
+        }
+    }
+    if !scripts.scenes.is_empty() {
+        let mut cuts: Vec<u32> = scripts.scenes.iter().map(|scene| scene.first).collect();
+        cuts.push(frame);
+        for index in 0..scripts.scenes.len() {
+            let end = cuts.get(index + 1).copied().unwrap_or(frame);
+            scripts.scenes[index].frames = end.saturating_sub(cuts[index]);
         }
     }
     scripts

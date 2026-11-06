@@ -105,7 +105,10 @@ impl Gradient {
 /// What fills a region.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Fill {
-    Solid((u8, u8, u8)),
+    /// A solid fill: its colour and the alpha the file states for it. A fill the file states as
+    /// fully transparent paints nothing - a stage-wide white rect with alpha zero is a fade
+    /// overlay, and drawing it opaque turns the menu into a white page.
+    Solid { rgb: (u8, u8, u8), alpha: u8 },
     Linear(Gradient),
     Radial(Gradient),
     Focal { gradient: Gradient, focal: f64 },
@@ -137,7 +140,7 @@ impl Fill {
     /// The colour this fill gives a point, in the definition's coordinates.
     pub fn colour_at(&self, point: (f64, f64)) -> Option<(u8, u8, u8)> {
         match self {
-            Fill::Solid(rgb) => Some(*rgb),
+            Fill::Solid { rgb, .. } => Some(*rgb),
             Fill::Linear(gradient) => {
                 let inverse = gradient.matrix.inverse()?;
                 let (x, _) = inverse.apply(point);
@@ -154,10 +157,19 @@ impl Fill {
         }
     }
 
+    /// **The alpha the file states for this fill.** Gradients and bitmaps carry none of their own
+    /// here, so they answer fully opaque; a solid answers the byte the file wrote.
+    pub fn alpha(&self) -> u8 {
+        match self {
+            Fill::Solid { alpha, .. } => *alpha,
+            _ => 255,
+        }
+    }
+
     /// A short name for the kind, so a diagnostic can say what was carried.
     pub fn kind(&self) -> &'static str {
         match self {
-            Fill::Solid(_) => "solid",
+            Fill::Solid { .. } => "solid",
             Fill::Linear(_) => "linear",
             Fill::Radial(_) => "radial",
             Fill::Focal { .. } => "focal",
@@ -713,10 +725,8 @@ fn read_fill(
     match kind {
         0x00 => {
             let rgb = (octet(bits)?, octet(bits)?, octet(bits)?);
-            if with_alpha {
-                octet(bits)?;
-            }
-            Some(Fill::Solid(rgb))
+            let alpha = if with_alpha { octet(bits)? } else { 255 };
+            Some(Fill::Solid { rgb, alpha })
         }
         0x10 | 0x12 => {
             let matrix = read_matrix(bits, matrix_align)?;

@@ -20,6 +20,9 @@ pub struct Bitmap {
     /// count followed by that many entries, `full-256` for a producer that wrote a complete 256-entry
     /// table with no count, or `packed` for formats 4 and 5.
     pub colormap: &'static str,
+    /// The movie's own bytes for this image, carried into the artifact so the picture travels in
+    /// the encoding the file stated rather than as expanded quads.
+    pub source: Option<planet_package::texels::Source>,
 }
 
 impl Bitmap {
@@ -59,6 +62,7 @@ impl Bitmap {
             format: self.format,
             layout,
             pixels: self.pixels.clone(),
+            source: self.source.clone(),
         }
     }
 
@@ -202,56 +206,15 @@ fn decode_jpeg(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
             format!("tag {tag_code} bitmap {id}: no frame header states a size"),
         )
     })?;
-    let mut decoder = zune_jpeg::JpegDecoder::new(image);
-    let raw = decoder.decode().map_err(|error| {
-        BitmapRefusal::new(
-            "bitmap-jpeg-unreadable",
-            format!("tag {tag_code} bitmap {id}: the JPEG did not decode ({error:?})"),
-        )
-    })?;
-    let count = width as usize * height as usize;
-    if count == 0 || raw.len() % count != 0 {
-        return Err(BitmapRefusal::new(
-            "bitmap-jpeg-unreadable",
-            format!(
-                "tag {tag_code} bitmap {id}: {width}x{height} states {count} texels, but the decoder \
-                 produced {} bytes",
-                raw.len()
-            ),
-        ));
-    }
-    let components = raw.len() / count;
-    let mut pixels = Vec::with_capacity(count);
-    for index in 0..count {
-        let at = index * components;
-        pixels.push(match components {
-            1 => [raw[at], raw[at], raw[at], 255],
-            3 => [raw[at], raw[at + 1], raw[at + 2], 255],
-            4 => [raw[at], raw[at + 1], raw[at + 2], raw[at + 3]],
-            other => {
-                return Err(BitmapRefusal::new(
-                    "bitmap-jpeg-unreadable",
-                    format!("tag {tag_code} bitmap {id}: {other} colour components per texel"),
-                ))
-            }
-        });
-    }
-    if let Some(alpha) = alpha {
-        if !alpha.is_empty() {
-            if alpha.len() != count {
-                return Err(BitmapRefusal::new(
-                    "bitmap-alpha-length",
-                    format!(
-                        "tag 35 bitmap {id}: the alpha plane holds {} bytes for {count} texels",
-                        alpha.len()
-                    ),
-                ));
-            }
-            for (pixel, value) in pixels.iter_mut().zip(alpha) {
-                pixel[3] = value;
-            }
-        }
-    }
+    let pixels = planet_package::texels::decode_jpeg_pixels(
+        id,
+        tag_code,
+        image,
+        alpha.as_deref(),
+        width,
+        height,
+    )
+    .map_err(|refusal| BitmapRefusal::new("bitmap-jpeg-unreadable", refusal.message))?;
     Ok(Bitmap {
         id,
         format: 5,
@@ -259,6 +222,11 @@ fn decode_jpeg(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
         height,
         pixels,
         colormap: "packed",
+        source: Some(planet_package::texels::Source {
+            tag: tag_code,
+            framing: "jpeg",
+            bytes: body[2..].to_vec(),
+        }),
     })
 }
 
@@ -317,6 +285,8 @@ pub fn decode(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
     // for the bitmap's own stated size and format. A refusal names every candidate it tried.
     let mut raw = Vec::new();
     let mut accepted = false;
+    let mut accepted_offset = 7usize;
+    let mut accepted_framing = "zlib";
     let mut attempts: Vec<String> = Vec::new();
     'candidate: for offset in [7usize, 8] {
         if body.len() <= offset {
@@ -335,6 +305,8 @@ pub fn decode(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
                     if pixels_fit(format, width, height, bytes.len()) {
                         raw = bytes;
                         accepted = true;
+                        accepted_offset = offset;
+                        accepted_framing = framing;
                         break 'candidate;
                     }
                     attempts.push(format!(
@@ -353,16 +325,13 @@ pub fn decode(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
             format!("bitmap {id} states format {format} {width}x{height}: {}", attempts.join("; ")),
         ));
     }
-    let (pixels, colormap) = match format {
-        3 => decode_colormapped(id, width, height, with_alpha, &raw)?,
-        4 => (decode_rgb15(id, width, height, &raw)?, "packed"),
-        5 => (decode_rgb32(id, width, height, &raw)?, "packed"),
-        other => {
-            return Err(BitmapRefusal::new(
-                "bitmap-format-unimplemented",
-                format!("bitmap {id} states lossless format {other}; 3, 4 and 5 are implemented"),
-            ))
-        }
+    let (pixels, layout) =
+        planet_package::texels::decode_lossless_pixels(id, format, width, height, with_alpha, &raw)
+            .map_err(|refusal| BitmapRefusal::new("bitmap-pixels-short", refusal.message))?;
+    let colormap = match layout {
+        0 => "counted",
+        1 => "full-256",
+        _ => "packed",
     };
     Ok(Bitmap {
         id,
@@ -371,100 +340,12 @@ pub fn decode(tag_code: u16, body: &[u8]) -> Result<Bitmap, BitmapRefusal> {
         height,
         pixels,
         colormap,
+        source: Some(planet_package::texels::Source {
+            tag: tag_code,
+            framing: accepted_framing,
+            bytes: body[accepted_offset..].to_vec(),
+        }),
     })
-}
-
-fn short(id: u16, format: u8, needed: usize, found: usize) -> BitmapRefusal {
-    BitmapRefusal::new(
-        "bitmap-pixels-short",
-        format!("bitmap {id} format {format} needs {needed} inflated bytes; found {found}"),
-    )
-}
-
-/// Format 3: a colour table, then one index byte per texel on a four-byte-aligned row.
-///
-/// The colour table's framing is **measured**: the documented layout is a one-byte count followed by
-/// that many entries, and a producer that writes a complete 256-entry table with no count states the
-/// same pixels with a different prefix. Both are sized against the stream's own length, so the
-/// layout is chosen by arithmetic rather than assumed, and a stream that fits neither is refused.
-fn decode_colormapped(
-    id: u16,
-    width: u16,
-    height: u16,
-    with_alpha: bool,
-    raw: &[u8],
-) -> Result<(Vec<[u8; 4]>, &'static str), BitmapRefusal> {
-    let entry = if with_alpha { 4 } else { 3 };
-    let stride = (width as usize + 3) & !3;
-    let body = stride * height as usize;
-    let count = raw.first().copied().unwrap_or(0) as usize;
-    let counted_end = 1 + count * entry;
-    let full_end = 256 * entry;
-    let (entries, table_end, layout) = if raw.len() >= counted_end + body && count > 0 {
-        (count, counted_end, "counted")
-    } else if raw.len() >= full_end + body {
-        (256usize, full_end, "full-256")
-    } else {
-        return Err(short(id, 3, counted_end.min(full_end) + body, raw.len()));
-    };
-    let mut table: Vec<[u8; 4]> = Vec::with_capacity(entries);
-    for index in 0..entries {
-        let at = table_end - entries * entry + index * entry;
-        table.push(if with_alpha {
-            [raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]
-        } else {
-            [raw[at], raw[at + 1], raw[at + 2], 255]
-        });
-    }
-    let needed = table_end + body;
-    if raw.len() < needed {
-        return Err(short(id, 3, needed, raw.len()));
-    }
-    let mut pixels = Vec::with_capacity(width as usize * height as usize);
-    for row in 0..height as usize {
-        for col in 0..width as usize {
-            let index = raw[table_end + row * stride + col] as usize;
-            pixels.push(table.get(index).copied().unwrap_or([0, 0, 0, 0]));
-        }
-    }
-    Ok((pixels, layout))
-}
-
-/// Format 4: one 15-bit RGB word per texel, five bits per channel, on a four-byte-aligned row.
-fn decode_rgb15(id: u16, width: u16, height: u16, raw: &[u8]) -> Result<Vec<[u8; 4]>, BitmapRefusal> {
-    let stride = (width as usize * 2 + 3) & !3;
-    let needed = stride * height as usize;
-    if raw.len() < needed {
-        return Err(short(id, 4, needed, raw.len()));
-    }
-    let mut pixels = Vec::with_capacity(width as usize * height as usize);
-    for row in 0..height as usize {
-        for col in 0..width as usize {
-            let at = row * stride + col * 2;
-            let word = u16::from_le_bytes([raw[at], raw[at + 1]]);
-            let expand = |value: u16| ((value as u32 * 255) / 31) as u8;
-            pixels.push([
-                expand((word >> 10) & 0x1F),
-                expand((word >> 5) & 0x1F),
-                expand(word & 0x1F),
-                255,
-            ]);
-        }
-    }
-    Ok(pixels)
-}
-
-/// Format 5: four bytes per texel, stored alpha, red, green, blue.
-fn decode_rgb32(id: u16, width: u16, height: u16, raw: &[u8]) -> Result<Vec<[u8; 4]>, BitmapRefusal> {
-    let needed = width as usize * height as usize * 4;
-    if raw.len() < needed {
-        return Err(short(id, 5, needed, raw.len()));
-    }
-    let mut pixels = Vec::with_capacity(width as usize * height as usize);
-    for texel in raw.chunks_exact(4).take(width as usize * height as usize) {
-        pixels.push([texel[1], texel[2], texel[3], texel[0]]);
-    }
-    Ok(pixels)
 }
 
 /// Inflate a stream to completion, or answer `None`: a decoder that fails anywhere yields nothing.
