@@ -357,3 +357,21 @@ tables stay out of tickets, commits and reports, which carry counts and refusal 
 `push`, `set-variable`, `jump`, `if`, `call-function` and `goto-label`; the canonical cell program is
 linear and states none of them, so its lowered programs carry `op end` and the timeline runs on the
 clock alone. The raw action records travel beside each program in the artifact table.
+
+## 20. Session length and compaction (2026-11-05)
+
+Owner ruling, 2026-11-05: **the session has no length limit.** Compaction is a context-management
+event, not the end of a pass. A compacted turn continues the same unit; "the context filled" is never
+a reason to stop mid-unit, hand back a partial change, or downgrade a check to `absent`.
+
+Observed at the ruling (session telemetry, 2026-11-05): context 77k of 1.0M, which is 7 percent;
+automatic compaction threshold 250k; 11 compactions so far; latest context limit 253k; cumulative
+thread usage 77M input, of which 75M was cached, and 791k output. The panel states that some requests
+reported no token counts, so those totals are a floor rather than a total.
+
+What this changes: a unit is bounded by its exit test, not by a token budget, and a long pass is
+expected to survive several compactions without losing the artifact it is changing.
+
+What it does not change: §6's one artifact per unit, §4's rule that a check which did not run is not
+a pass, and §11's bounded wait. An unlimited session is not permission to run an unbounded command,
+to skip a failing check, or to widen a unit because there is room for more.
