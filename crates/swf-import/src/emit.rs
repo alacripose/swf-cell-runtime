@@ -26,8 +26,6 @@ pub fn surface_document(
     inventory: &Inventory,
     lowering: &Lowering,
 ) -> String {
-    let width = header.stage.width_px().max(1);
-    let height = header.stage.height_px().max(1);
     let mut doc = String::new();
     doc.push_str(planet_package::schema_id());
     doc.push('\n');
@@ -208,6 +206,12 @@ pub struct Lowering {
     /// (`decoded` from the file's own fills and contours, `decoded-offscreen` when the geometry
     /// painted no cell, `placeholder` when a box stood in for geometry), and the cells it added.
     pub proof: Vec<(u16, &'static str, usize)>,
+    /// The frame's picture at the stage's own resolution: one pixel per stage pixel.
+    pub native: Option<crate::native::Native>,
+    /// The movie's own stage-wide page, when it places one. Painted first, behind everything.
+    pub page: Option<(u8, u8, u8)>,
+    /// The block the package carries this frame's pixels in, set from the raster.
+    pub native_block: Option<planet_package::texels::Texels>,
 }
 
 impl Lowering {
@@ -249,6 +253,7 @@ pub fn lower(
         placements: placements.len(),
         ..Lowering::default()
     };
+    lowering.native = Some(crate::native::Native::blank(cols * CELL_W_DP, rows * CELL_H_DP));
     // One role per distinct source colour, named by the package rather than by the client: the
     // importer read the colour, so the importer states it, and two packages never collide.
     let mut roles: Vec<((u8, u8, u8), String)> = Vec::new();
@@ -283,7 +288,8 @@ pub fn lower(
             None,
             frame,
         );
-        let added = lowering.cells.len() - cells_before;
+        let native_added = lowering.native.as_ref().map(|native| native.painted).unwrap_or(0);
+        let added = lowering.cells.len() - cells_before + native_added;
         let kind = if lowering.placeholder > placeholder_before {
             "placeholder"
         } else if lowering.unmeasured > unmeasured_before {
@@ -308,6 +314,49 @@ pub fn lower(
     // Ordering by the outer depth alone let a sprite's own background, placed last in its first
     // frame, paint over the scene: one flat colour where the file's art should be.
     lowering.cells.sort_by(|left, right| left.order.cmp(&right.order));
+    // **The movie's page goes behind its art.** A run that spans the stage's full width is the
+    // backdrop the game keeps on stage for its whole life and the loader draws everything else over:
+    // `swf1` places its white page at depth 548 in frame 1 and never removes it, so painting in
+    // depth order alone turned every later frame into a blank page. The page is moved behind, and
+    // every other cell keeps the depth order the file states.
+    let (page, art): (Vec<Cell>, Vec<Cell>) = lowering
+        .cells
+        .drain(..)
+        .partition(|cell| cell.cols >= cols && cell.rows == 1);
+    lowering.cells.extend(page);
+    lowering.cells.extend(art);
+    // The picture is the raster, not the cells: a frame that painted pixels carries one
+    // stage-sized block and one texel row placing it, and no cell rows at all.
+    if let Some(native) = lowering.native.as_mut() {
+        native.compose();
+    }
+    // **The raster is moved, not copied, and the frame's working buffers go with it.** A
+    // stage-sized frame is millions of quads; cloning them into the block left two full pictures
+    // per frame alive, and a movie of a few hundred frames then asked the allocator for gigabytes.
+    // The pixels are taken out of the frame here, and the backing store behind them is released
+    // with it, so a lowered frame holds one picture and not three.
+    if let Some(mut native) = lowering.native.take() {
+        // A picture, not a backdrop: only pixels an art region painted count, so a stage-wide
+        // colour the file places cannot pass for the movie's art.
+        if native.art > 0 {
+            lowering.cells.clear();
+            lowering.colours.clear();
+            lowering.painted = native.painted;
+            lowering
+                .texels
+                .insert(0, (crate::native::NATIVE_ID, 0, 0, cols, rows));
+            let pixels = std::mem::take(&mut native.pixels);
+            lowering.native_block = Some(planet_package::texels::Texels {
+                id: crate::native::NATIVE_ID,
+                width: native.width as u16,
+                height: native.height as u16,
+                format: 5,
+                layout: 2,
+                pixels,
+                source: None,
+            });
+        }
+    }
     lowering
 }
 
@@ -382,6 +431,11 @@ fn walk(
             // a rectangle there would be content the file did not state. `decoded-offscreen` says
             // the cells came out empty, not that the shape failed to decode.
             if !geometry.is_empty() {
+                // **Both lanes, then one wins.** The cell sampler keeps the frame's cell rows
+                // (what a frame with no picture is drawn and refused from), and the pixel
+                // rasteriser paints the same geometry at the stage's own size. Finalisation keeps
+                // the cells when nothing but the page painted and the raster when art did.
+                rasterise_cells(geometry, character, depth, order, affine, cols, rows, lowering, roles);
                 rasterise(geometry, character, depth, order, affine, cols, rows, lowering, roles);
             }
             return;
@@ -405,6 +459,49 @@ fn walk(
             lowering,
             roles,
         );
+        return;
+    }
+    // **A placed bitmap is a picture, and the frame says where it goes.** A `PlaceObject2` that
+    // names a `DefineBits*` character states where the image sits; the artifact table carries the
+    // block and this row names the cells it covers. A movie that deals its cards as bitmaps lowers
+    // them to nothing without this: a bitmap is neither a shape, a text field nor a sprite, so it
+    // would fall through to `unmeasured` and be counted a hole the file does not have.
+    if let Some(bitmap) = inventory.bitmaps.iter().find(|bitmap| bitmap.id == character) {
+        // A bitmap states pixels, not twips: one pixel is twenty twips at the file's own scale, and
+        // the placement matrix is what says how large the picture is on the stage.
+        let wide = f64::from(bitmap.width) * 20.0;
+        let tall = f64::from(bitmap.height) * 20.0;
+        let mut min_x = f64::INFINITY;
+        let mut min_y = f64::INFINITY;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut max_y = f64::NEG_INFINITY;
+        for (x, y) in [(0.0, 0.0), (wide, 0.0), (0.0, tall), (wide, tall)] {
+            let (px, py) = affine.apply(x / 20.0, y / 20.0);
+            min_x = min_x.min(px);
+            min_y = min_y.min(py);
+            max_x = max_x.max(px);
+            max_y = max_y.max(py);
+        }
+        let cell_w = CELL_W_DP as f64;
+        let cell_h = CELL_H_DP as f64;
+        let col0 = (min_x / cell_w).floor().max(0.0) as u32;
+        let row0 = (min_y / cell_h).floor().max(0.0) as u32;
+        let col1 = (max_x / cell_w).ceil() as i64;
+        let row1 = (max_y / cell_h).ceil() as i64;
+        // A picture with no part inside the grid is outside it, counted like any other placement.
+        if !min_x.is_finite() || col1 < 0 || row1 < 0 || col0 >= cols || row0 >= rows {
+            lowering.outside += 1;
+            return;
+        }
+        let col1 = col1.clamp(0, cols as i64 - 1) as u32;
+        let row1 = row1.clamp(0, rows as i64 - 1) as u32;
+        let (cells_w, cells_h) = (col1 - col0 + 1, row1 - row0 + 1);
+        let known = lowering.texels.iter().any(|(id, c, r, w, h)| {
+            *id == character && *c == col0 && *r == row0 && *w == cells_w && *h == cells_h
+        });
+        if !known {
+            lowering.texels.push((character, col0, row0, cells_w, cells_h));
+        }
         return;
     }
     if let Some(sprite) = inventory.sprites.iter().find(|sprite| sprite.id == character) {
@@ -473,6 +570,88 @@ fn rasterise(
     lowering: &mut Lowering,
     roles: &mut Vec<((u8, u8, u8), String)>,
 ) -> bool {
+    let _ = (character, depth, order, roles);
+    let mut native = match lowering.native.take() {
+        Some(native) => native,
+        None => return false,
+    };
+    let (cell_w, cell_h) = (CELL_W_DP as f64, CELL_H_DP as f64);
+    let inverse = affine.inverse();
+    let mut painted = 0usize;
+    for region in &geometry.regions {
+        if region.fill.alpha() == 0 {
+            lowering.transparent += 1;
+            continue;
+        }
+        let contours: Vec<Vec<(f64, f64)>> = region
+            .contours
+            .iter()
+            .map(|contour| {
+                contour
+                    .iter()
+                    .map(|(x, y)| affine.apply(x / 20.0, y / 20.0))
+                    .collect()
+            })
+            .collect();
+        let Some((min_x, min_y, max_x, max_y)) = crate::native::extent(&contours) else {
+            continue;
+        };
+        if let Some(character) = region.fill.texel() {
+            let col0 = (min_x / cell_w).floor().max(0.0) as u32;
+            let row0 = (min_y / cell_h).floor().max(0.0) as u32;
+            let col1 = (max_x / cell_w).ceil().clamp(0.0, f64::from(cols - 1)) as u32;
+            let row1 = (max_y / cell_h).ceil().clamp(0.0, f64::from(rows - 1)) as u32;
+            let (wide, tall) = (col1 - col0 + 1, row1 - row0 + 1);
+            let known = lowering
+                .texels
+                .iter()
+                .any(|(id, c, r, w, h)| *id == character && *c == col0 && *r == row0 && *w == wide && *h == tall);
+            if !known {
+                lowering.texels.push((character, col0, row0, wide, tall));
+            }
+            continue;
+        }
+        let solid = match &region.fill {
+            crate::shape::Fill::Solid { rgb, .. } => Some(*rgb),
+            _ => None,
+        };
+        let page = solid.is_some()
+            && min_x <= 0.0
+            && min_y <= 0.0
+            && max_x >= f64::from(native.width)
+            && max_y >= f64::from(native.height);
+        if page {
+            if lowering.page.is_none() {
+                let rgb = solid.expect("a page is a solid fill");
+                lowering.page = Some(rgb);
+                native.fill_page(rgb);
+                painted += (native.width * native.height) as usize;
+            }
+            continue;
+        }
+        let sample = |x: f64, y: f64| -> Option<(u8, u8, u8)> {
+            let inverse = inverse?;
+            let local = inverse.apply(x, y);
+            region.fill.colour_at((local.0 * 20.0, local.1 * 20.0))
+        };
+        painted += native.paint(&contours, solid, &sample);
+    }
+    lowering.native = Some(native);
+    painted > 0
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rasterise_cells(
+    geometry: &crate::shape::Geometry,
+    character: u16,
+    depth: u16,
+    order: &[u16],
+    affine: &Affine,
+    cols: u32,
+    rows: u32,
+    lowering: &mut Lowering,
+    roles: &mut Vec<((u8, u8, u8), String)>,
+) -> bool {
     let cell_w = CELL_W_DP as f64;
     let cell_h = CELL_H_DP as f64;
     // A fill is sampled in the definition's own coordinates, so the cell's pixel centre is mapped
@@ -504,6 +683,12 @@ fn rasterise(
             }
         }
         if !min_x.is_finite() {
+            continue;
+        }
+        // **A fill the file states as transparent paints nothing.** Counting it with the invisible
+        // placements is the same fact at fill level: the region is carried, and it draws no cell.
+        if region.fill.alpha() == 0 {
+            lowering.transparent += 1;
             continue;
         }
         let col0 = ((min_x / cell_w).floor()).max(0.0) as u32;
@@ -698,7 +883,14 @@ fn draw(
     // states no colour the frame has to carry.
     let paper = match colour {
         Some(colour) => role_for(colour, roles, lowering),
-        None => "chrome".to_string(),
+        // A definition whose fill this reader could not resolve is **not drawn**. Naming a `chrome`
+        // role would paint a cell the file never asked for, which is the same invented surface as the
+        // per-row `surface` paper: a hole is reported as unmeasured, never filled with a colour this
+        // reader chose.
+        None => {
+            note_unmeasured(lowering, character);
+            return;
+        }
     };
     if lowering.cells.len() >= MAX_CELLS as usize {
         return;
@@ -741,6 +933,7 @@ pub fn frame_document(
     events: &[(u32, String)],
     actions: &[(u16, Vec<u8>)],
     bitmaps: &[planet_package::texels::Texels],
+    sidecars: &mut Vec<Sidecar>,
 ) -> String {
     let (cols, rows) = grid(header);
     // **The package's files first, then what the frame names.** The payload bytes live in the
@@ -758,13 +951,17 @@ pub fn frame_document(
         .iter()
         .filter(|bitmap| lowering.texels.iter().any(|(id, _, _, _, _)| *id == bitmap.id))
     {
-        artifact_rows.push_str(&artifact_row(&bitmap.artifact_path(), &bitmap.encode()));
+        let encoded = bitmap.encode();
+        let path = bitmap.artifact_path();
+        artifact_rows.push_str(&carried_row(&path, &encoded, &path, sidecars));
     }
     if !sounds.is_empty() {
         audio_section.push_str("[audio]\n");
         for sound in sounds {
             let path = artifact_path(sound);
-            artifact_rows.push_str(&artifact_row(&path, &sound.bytes));
+            // A sound is a payload like a picture: above the inline size it travels in its own file
+            // with the row naming it, so the declaration carries the digest and not the bytes twice.
+            artifact_rows.push_str(&carried_row(&path, &sound.bytes, &path, sidecars));
             audio_section.push_str(&format!(
                 "{kind}\t{id}\t{path}\t{format}\t{rate}\t{samples}\n",
                 kind = sound.kind,
@@ -787,7 +984,7 @@ pub fn frame_document(
         timeline_section.push('\n');
         for (order, document) in later_frames {
             let path = format!("frames/STAGE-{order:04}.frame");
-            artifact_rows.push_str(&artifact_row(&path, document.as_bytes()));
+            artifact_rows.push_str(&carried_row(&path, document.as_bytes(), &path, sidecars));
             timeline_section.push_str(&format!("frame\t{order}\t{path}\n"));
         }
         timeline_section.push('\n');
@@ -810,7 +1007,6 @@ pub fn frame_document(
     // **Only the first root `DoAction` is executed.** It is the record a player runs at load; later
     // frame records and character init records are carried raw, because applying a later frame's
     // decision to frame one would be a playback the file never stated.
-    let mut booted = false;
     for (index, (code, bytes)) in actions.iter().enumerate() {
         let path = format!("script/action-{}-tag{code}.bin", index + 1);
         artifact_rows.push_str(&artifact_row(&path, bytes));
@@ -820,17 +1016,8 @@ pub fn frame_document(
         // many instructions it did not carry.
         if let Ok(instructions) = crate::avm1::lower(*code, bytes) {
             let id = format!("tag{code}-{}", index + 1);
-            let executed = *code == 12 && !booted;
-            if executed {
-                booted = true;
-            }
-            let (program, _lowered) = if executed {
-                crate::avm1::cell_program(&id, *code, &instructions, &lowering.movie)
-            } else {
-                let mut text = String::from("shploingus.cellprogram\nversion\t1\n");
-                text.push_str(&format!("program\t{id}\nop\tend\n"));
-                (text, instructions.len())
-            };
+            let (program, _lowered) =
+                crate::avm1::cell_program(&id, *code, &instructions, &lowering.movie);
             let program_path = format!("script/program-{}-tag{code}.txt", index + 1);
             artifact_rows.push_str(&artifact_row(&program_path, program.as_bytes()));
         }
@@ -871,9 +1058,30 @@ pub fn frame_document(
 /// one — the vocabulary it draws in, its own `frame` row with its own id and order, then the cells —
 /// with no artifact table and no audio: the package carries the payloads once, in the bound frame,
 /// and the timeline names frames rather than restating them.
-pub fn timeline_document(header: &Header, lowering: &Lowering, id: &str, order: u32) -> String {
+pub fn timeline_document(
+    header: &Header,
+    lowering: &Lowering,
+    id: &str,
+    order: u32,
+    sidecars: &mut Vec<Sidecar>,
+) -> String {
     let (cols, rows) = grid(header);
-    drawing_document(lowering, cols, rows, id, order)
+    let document = drawing_document(lowering, cols, rows, id, order);
+    // A frame's own pixels travel in its own artifact table, ahead of every section the
+    // drawing document opens: a texel row whose block is not carried draws nothing.
+    match lowering.native_block.as_ref() {
+        Some(block) => {
+            let mut with = String::from("[artifact]
+");
+            let name = format!("frames/{id}/{}", block.artifact_path());
+            let encoded = block.encode();
+            with.push_str(&carried_row(&block.artifact_path(), &encoded, &name, sidecars));
+            with.push('\n');
+            with.push_str(&document);
+            with
+        }
+        None => document,
+    }
 }
 
 /// The streamed vocabulary section: the format's declared papers, the package's own colour roles,
@@ -924,17 +1132,25 @@ fn drawing_document(
         section = vocabulary_section(lowering),
         header_line = planet_package::cellframe::HEADER,
     );
-    for row in 0..rows {
-        doc.push_str(&format!("fill\t0\t{row}\t{cols}\tsurface\n"));
-    }
+    // **No invented grid.** An earlier revision wrote one `fill` row per content line in the
+    // `surface` role so every cell of the window carried a paper. That paper is a colour the movie
+    // never asked for: it turned three black movies into white rectangles and it is exactly the
+    // invented surface this port refuses. The rows are gone; a frame states the cells the file drew
+    // and nothing else, and a cell no row covers stays undrawn.
+    // The row grammar states `cols` and no height, so a cell rectangle is written as one row
+    // per cell row it covers. Dropping `rows` turned every drawn vector into a single 16-pixel
+    // band, which is what "everything resolves down to cells" looked like on the window.
     for cell in lowering.cells.iter().take(MAX_CELLS as usize) {
-        doc.push_str(&format!(
-            "fill\t{col}\t{row}\t{cols}\t{paper}\n",
-            col = cell.col,
-            row = cell.row,
-            cols = cell.cols,
-            paper = cell.paper
-        ));
+        for offset in 0..cell.rows.max(1) {
+            doc.push_str(&format!(
+                "fill	{col}	{row}	{cols}	{paper}
+",
+                col = cell.col,
+                row = cell.row + offset,
+                cols = cell.cols,
+                paper = cell.paper
+            ));
+        }
     }
     // The bitmap rectangles follow the cells: the picture is drawn in cells, and the runs above are
     // the file's own pixels. A frame with no bitmap fill states no `texel` row.
@@ -994,6 +1210,32 @@ fn artifact_row(path: &str, bytes: &[u8]) -> String {
 
 /// The package-relative path a sound's payload is carried under. One row per character, named by the
 /// id the file states; a stream block states none, so its name is fixed and its kind is in the row.
+/// From this size up, a payload travels as its own file and the row names it instead of carrying
+/// the bytes twice in hex. Below it the inline row is smaller than the file it would name.
+pub const EXTERNAL_MIN: usize = 64 * 1024;
+
+/// One payload written beside the frame document rather than inside it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sidecar {
+    /// Package-relative: the path the document's `@file` token names.
+    pub path: String,
+    pub bytes: Vec<u8>,
+}
+
+/// A row that keeps the payload in its own file once it is big enough to matter, and inline below
+/// that. The digest is in the row either way, so a reader checks the file rather than trusting it.
+fn carried_row(path: &str, bytes: &[u8], name: &str, sidecars: &mut Vec<Sidecar>) -> String {
+    if bytes.len() < EXTERNAL_MIN {
+        return artifact_row(path, bytes);
+    }
+    sidecars.push(Sidecar {
+        path: name.to_string(),
+        bytes: bytes.to_vec(),
+    });
+    format!("{path}	{}	@", payload_digest(bytes)) + name + "
+"
+}
+
 fn artifact_path(sound: &crate::content::SoundInfo) -> String {
     match sound.id {
         Some(id) => format!("audio/sound-{id}.{}", sound.format),
@@ -1012,12 +1254,37 @@ pub fn frame_bytes(
     events: &[(u32, String)],
     actions: &[(u16, Vec<u8>)],
     bitmaps: &[planet_package::texels::Texels],
+    sidecars: &mut Vec<Sidecar>,
 ) -> Result<Vec<u8>, Refusal> {
     let doc = frame_document(
-        header, lowering, sounds, sprites, later_frames, events, actions, bitmaps,
+        header, lowering, sounds, sprites, later_frames, events, actions, bitmaps, sidecars,
     );
-    let parsed = CellFrame::parse(&doc)
+    let mut parsed = CellFrame::parse(&doc)
         .map_err(|refusals| Refusal::Frame(format!("{} {}", refusals.code(), refusals.message())))?;
+    // **Read the payloads back before validating them.** A row over the inline size names a file in
+    // `sidecars`; the checks below compare the bytes that will be written with the bytes the source
+    // stated, so the named file is filled in here rather than left as an empty row.
+    for artifact in parsed.artifacts.iter_mut() {
+        if let Some(name) = artifact.external.clone() {
+            if let Some(sidecar) = sidecars.iter().find(|sidecar| sidecar.path == name) {
+                artifact.bytes = sidecar.bytes.clone();
+                artifact.external = None;
+            }
+        }
+    }
+    // A sound's payload is copied into its clip row when the frame is parsed, so a row that named a
+    // file has to be read back into the clip as well: the check below compares what will be written.
+    for clip in parsed.audio.iter_mut() {
+        if clip.bytes.is_empty() {
+            if let Some(artifact) = parsed
+                .artifacts
+                .iter()
+                .find(|artifact| artifact.path == clip.artifact)
+            {
+                clip.bytes = artifact.bytes.clone();
+            }
+        }
+    }
     // **The payload the frame carries is the payload the file states.** The frame is re-read through
     // the grammar and every clip compared byte for byte, so a truncation or an encoding mistake is
     // refused here rather than discovered by a listener.

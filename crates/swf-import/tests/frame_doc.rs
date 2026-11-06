@@ -57,7 +57,9 @@ fn shape(id: u16, x: i32, y: i32, w: i32, h: i32) -> ShapeInfo {
         },
         code: 2,
         bytes: 0,
-        fill: None,
+        // A measured solid fill: a shape whose colour this reader could not resolve is not drawn at
+        // all, so a fixture that expects cells has to state a colour the file actually has.
+        fill: Some((0x11, 0x22, 0x33)),
         geometry: None,
     }
 }
@@ -177,7 +179,7 @@ fn a_sprite_without_art_is_stated_in_the_frame_document() {
     empty.bounds = None;
     world.sprites.push(empty);
     let frame = CellFrame::parse(&emit::frame_document(
-        &header,&Lowering::default(), &[], &world.sprites, &[], &[], &[], &[],
+        &header,&Lowering::default(), &[], &world.sprites, &[], &[], &[], &[], &mut Vec::new(),
     ))
     .expect("the grammar accepts the absence section");
     assert_eq!(frame.absences.len(), 1);
@@ -185,7 +187,10 @@ fn a_sprite_without_art_is_stated_in_the_frame_document() {
     assert_eq!(frame.absences[0].id, "204");
     assert_eq!(frame.absences[0].reason, "no-display-list");
     assert_eq!(frame.absences[0].rule, "cellframe::malformed-record");
-    assert!(frame.fills.len() >= 1, "the stage paper still stands under it");
+    assert!(
+        frame.fills.is_empty(),
+        "an artless sprite states its absence and the reader invents no paper under it"
+    );
 }
 
 #[test]
@@ -283,15 +288,14 @@ fn a_sprites_children_stack_by_their_own_depth_inside_the_sprites_slot() {
 #[test]
 fn the_frame_parses_and_binds_the_stage_window() {
     let header = header();
-    let frame = CellFrame::parse(&emit::frame_document(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[]))
+    let frame = CellFrame::parse(&emit::frame_document(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[], &mut Vec::new()))
         .expect("the grammar accepts it");
     assert_eq!(frame.window, "stage");
     assert_eq!(frame.id, emit::FRAME_ID);
     assert!(frame.cols * frame.rows <= MAX_CELLS, "the grid fits the ceiling");
-    assert_eq!(
-        frame.fills.len(),
-        frame.rows as usize,
-        "an empty display list draws the stage alone, one row per content line"
+    assert!(
+        frame.fills.is_empty() && frame.runs.is_empty() && frame.texels.is_empty(),
+        "an empty display list draws nothing; the reader invents no paper for the stage"
     );
     assert!(frame.runs.is_empty(), "the frame carries no annotation of its own");
 }
@@ -299,7 +303,7 @@ fn the_frame_parses_and_binds_the_stage_window() {
 #[test]
 fn the_frame_extent_is_the_extent_the_window_declares() {
     let header = header();
-    let frame = CellFrame::parse(&emit::frame_document(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[]))
+    let frame = CellFrame::parse(&emit::frame_document(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[], &mut Vec::new()))
         .expect("the grammar accepts it");
     let tags = tags::walk(&header).expect("tags");
     let inventory = survey(&header, &tags).expect("survey");
@@ -350,7 +354,7 @@ fn the_declaration_binds_the_frame_it_ships() {
 #[test]
 fn the_stage_is_measured_in_the_frames_own_cells() {
     let header = header();
-    let frame = CellFrame::parse(&emit::frame_document(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[]))
+    let frame = CellFrame::parse(&emit::frame_document(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[], &mut Vec::new()))
         .expect("the grammar accepts it");
     assert_eq!(
         (frame.cols, frame.rows),
@@ -362,7 +366,7 @@ fn the_stage_is_measured_in_the_frames_own_cells() {
 #[test]
 fn a_frame_the_grammar_refuses_is_never_returned() {
     let header = header();
-    let bytes = emit::frame_bytes(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[]).expect("a valid frame");
+    let bytes = emit::frame_bytes(&header, &Lowering::default(), &[], &[], &[], &[], &[], &[], &mut Vec::new()).expect("a valid frame");
     let text = String::from_utf8(bytes).expect("utf-8");
     assert!(CellFrame::parse(&text).is_ok());
 }
@@ -447,14 +451,27 @@ fn the_frame_draws_one_fill_per_lowered_placement_over_the_stage() {
     let shapes = inventory(vec![shape(7, 0, 0, 160, 320), shape(8, 1_600, 1_600, 320, 640)]);
     let placements = vec![placed(7, 1, (0, 0), 0x1_0000), placed(8, 2, (0, 0), 0x1_0000)];
     let lowering = lower(&placements, &shapes, 69, 25, 0);
-    let frame = CellFrame::parse(&emit::frame_document(&header, &lowering, &[], &[], &[], &[], &[], &[]))
+    let frame = CellFrame::parse(&emit::frame_document(&header, &lowering, &[], &[], &[], &[], &[], &[], &mut Vec::new()))
         .expect("the grammar accepts the lowered frame");
+    // The row grammar states `cols` and no height, so a cell rectangle is written as one row per
+    // cell row it covers: a fill per placement row, never a second invented paper under them.
+    let expected: usize = lowering.cells.iter().map(|cell| cell.rows.max(1) as usize).sum();
     assert_eq!(
         frame.fills.len(),
-        frame.rows as usize + lowering.cells.len(),
-        "the stage paper plus one fill per placement"
+        expected,
+        "one fill per placement row and no invented stage paper under them"
     );
-    assert_eq!(frame.fills[0].cols, frame.cols, "the stage stands under them");
+    let covered: std::collections::BTreeSet<(u32, u32)> =
+        frame.fills.iter().map(|fill| (fill.col, fill.row)).collect();
+    assert_eq!(
+        covered.len(),
+        expected,
+        "the rows cover distinct cells rather than restating one"
+    );
+    assert!(
+        frame.fills.iter().all(|fill| fill.paper != "surface"),
+        "no fill names the invented surface role"
+    );
 }
 
 #[test]
