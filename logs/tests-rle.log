@@ -1,0 +1,219 @@
+   Compiling planet-package v0.1.0 (C:\Users\ala\Documents\testport1\crates\planet-package)
+   Compiling wgpu-hal v22.0.0
+   Compiling swash v0.1.19
+kache: this volume (C:\) has no copy-on-write, so cache hits are restored by COPY — the cache and build tree do not share storage blocks, roughly doubling disk for cached content. For zero-copy dedup put the cache + build dir on a ReFS Dev Drive, or set `[cache] windows_hardlink = true` (only if your build never deletes or rewrites an object output). If this layout is intentional, silence this advice with `[cache] storage_layout_advice = false` (clone faults are still reported).
+         affected output: C:\Users\ala\Documents\testport1\target\debug\deps\libcpufeatures-e73cba305909c64a.rmeta
+   Compiling cosmic-text v0.12.1
+   Compiling wgpu-core v22.1.0
+warning: constant `F20` is never used
+   --> crates\planet-package\src\cadence.rs:471:11
+    |
+471 |     const F20: FrameRate = FrameRate::units(5_120); // 20 fps exactly
+    |           ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `planet-package` (lib test) generated 1 warning
+   Compiling swf-import v0.1.0 (C:\Users\ala\Documents\testport1\crates\swf-import)
+   Compiling wgpu v22.1.0
+   Compiling glyphon v0.6.0
+   Compiling planet-client v0.1.0 (C:\Users\ala\Documents\testport1\crates\planet-client)
+warning: unreachable pattern
+   --> crates\swf-import\src\avm1\vm.rs:615:17
+    |
+596 |                 0x8c => {
+    |                 ---- matches all the relevant values
+...
+615 |                 0x8c => {
+    |                 ^^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates\swf-import\src\emit.rs:220:13
+    |
+220 |         let mut text = format!(
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `u32` is never used
+   --> crates\swf-import\src\shape.rs:291:8
+    |
+234 | impl<'a> Bits<'a> {
+    | ----------------- method in this implementation
+...
+291 |     fn u32(&mut self) -> Option<u32> {
+    |        ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `swf-import` (lib) generated 3 warnings (run `cargo fix --lib -p swf-import` to apply 1 suggestion)
+warning: field `atlas_cache` is never read
+   --> crates\planet-client\src\render.rs:145:5
+    |
+137 | struct State {
+    |        ----- field in this struct
+...
+145 |     atlas_cache: Cache,
+    |     ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `planet-client` (lib) generated 1 warning
+memory allocation of 2097152 bytes failed
+stack backtrace:
+error[E0463]: can't find crate for `planet_client`
+  --> crates\planet-client\src\bin\window.rs:20:5
+   |
+20 | use planet_client::input::Router;
+   |     ^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error[E0463]: can't find crate for `planet_client`
+ --> crates\planet-client\tests\swf1_end_to_end.rs:6:5
+  |
+6 | use planet_client::{batch, draw, font, picture, texel, Palette};
+  |     ^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `planet_client`
+ --> crates\planet-client\tests\swf1_frames.rs:8:5
+  |
+8 | use planet_client::batch;
+  |     ^^^^^^^^^^^^^ can't find crate
+
+error: could not compile `planet-client` (bin "window") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error[E0463]: can't find crate for `planet_client`
+ --> crates\planet-client\tests\scene.rs:4:5
+  |
+4 | use planet_client::render::Scene;
+  |     ^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `planet_client`
+  --> crates\swf-import\tests\end_to_end.rs:21:5
+   |
+21 | use planet_client::palette::Palette;
+   |     ^^^^^^^^^^^^^ can't find crate
+
+   0:     0x7ffb44dcf529 - std::backtrace_rs::backtrace::win64::trace
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\..\..\backtrace\src\backtrace\win64.rs:85
+   1:     0x7ffb44dcf529 - std::backtrace_rs::backtrace::trace_unsynchronized
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\..\..\backtrace\src\backtrace\mod.rs:66
+   2:     0x7ffb44dcf529 - std::sys::backtrace::_print_fmt
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\sys\backtrace.rs:74
+   3:     0x7ffb44dcf529 - std::sys::backtrace::impl$0::print::impl$0::fmt
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\sys\backtrace.rs:44
+error: could not compile `planet-client` (test "swf1_end_to_end") due to 1 previous error
+error[E0463]: can't find crate for `planet_client`
+ --> crates\planet-client\tests\batch.rs:5:5
+  |
+5 | use planet_client::batch::{self, Batch};
+  |     ^^^^^^^^^^^^^ can't find crate
+
+   4:     0x7ffb44df8d0e - core::fmt::write
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\core\src\fmt\mod.rs:0
+   5:     0x7ffb44ddf5c4 - core::io::write::default_write_fmt
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\core\src\io\write.rs:402
+   6:     0x7ffb44ddf5c4 - core::io::write::Write::write_fmt<std::sys::stdio::windows::Stderr>
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\core\src\io\write.rs:335
+   7:     0x7ffb44dc0c8c - std::sys::backtrace::BacktraceLock::print
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\sys\backtrace.rs:47
+   8:     0x7ffb44dc0c8c - std::alloc::default_alloc_error_hook
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\alloc.rs:409
+   9:     0x7ffb44da48fc - std::alloc::rust_oom::closure$0
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\alloc.rs:440
+  10:     0x7ffb44da1f3f - std::sys::backtrace::__rust_end_short_backtrace<std::alloc::rust_oom::closure_env$0,never$>
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\sys\backtrace.rs:182
+  11:     0x7ffb44dc0d2b - std::alloc::rust_oom
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\alloc.rs:436
+  12:     0x7ffb44da5728 - std::alloc::_::__rust_alloc_error_handler
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\alloc.rs:435
+  13:     0x7ffb48d98238 - alloc::alloc::handle_alloc_error::rt_error
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\alloc\src\alloc.rs:643
+  14:     0x7ffb48d98238 - alloc::alloc::handle_alloc_error
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\alloc\src\alloc.rs:649
+  15:     0x7ffb48d98255 - alloc::raw_vec::handle_error
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\alloc\src\raw_vec\mod.rs:890
+  16:     0x7ffb468c7003 - <rustc_arena[bac78cab0a3ec1b2]::DroplessArena>::grow
+  17:     0x7ffb4676a80f - <rustc_middle[4a5dce3f3199c450]::ty::context::TyCtxt>::mk_args
+  18:     0x7ffb462deb1e - ar_archive_writer[3580c21fbb156774]::archive_writer::compute_symbol_map_size_and_pad
+  19:     0x7ffb44abe257 - rustc_metadata[a8fb78d8770a1405]::rmeta::encoder::encode_metadata
+  20:     0x7ffb447e689e - rustc_query_impl[3dba6669a32673fd]::self_profile::alloc_self_profile_query_strings
+  21:     0x7ffb446cacce - <rustc_privacy[ebd30d0033d9e595]::DefIdsToImplsCollector as rustc_privacy[ebd30d0033d9e595]::DefIdVisitor>::visit_def_id
+  22:     0x7ffb447e68fb - rustc_query_impl[3dba6669a32673fd]::self_profile::alloc_self_profile_query_strings
+  23:     0x7ffb45b3c482 - rustc_codegen_ssa[ad3394acd2bd5335]::back::symbol_export::upstream_monomorphizations_provider
+  24:     0x7ffb447e8d04 - rustc_query_impl[3dba6669a32673fd]::self_profile::alloc_self_profile_query_strings
+  25:     0x7ffb446eac76 - <rustc_privacy[ebd30d0033d9e595]::DefIdsToImplsCollector as rustc_privacy[ebd30d0033d9e595]::DefIdVisitor>::visit_def_id
+  26:     0x7ffb447e8e63 - rustc_query_impl[3dba6669a32673fd]::self_profile::alloc_self_profile_query_strings
+  27:     0x7ffb45b3ecee - rustc_codegen_ssa[ad3394acd2bd5335]::back::symbol_export::upstream_monomorphizations_for_provider
+  28:     0x7ffb459fed70 - rustc_query_impl[3dba6669a32673fd]::dep_kind_vtables::make_dep_kind_vtables
+  29:     0x7ffb45911bfb - RINvMs6_NtCsbCpldyfh1Yy_9hashbrown3rawINtB6_8RawTableTTNtNtNtCs6nQKifQ0JvU_12rustc_middle2ty8instance8InstanceNtNtBX_4mono14CollectionModeETINtNtNtBX_5query5erase10ErasedDataAhj20_ENtNtNtBX_9dep_graph5graph12DepNodeIndexEEE14reserve_rehashNCNvMs1_NtCsffhnN
+  30:     0x7ffb459fedd6 - rustc_query_impl[3dba6669a32673fd]::dep_kind_vtables::make_dep_kind_vtables
+  31:     0x7ffb4670c16c - <rustc_middle[4a5dce3f3199c450]::ty::instance::Instance>::upstream_monomorphization
+  32:     0x7ffb453a1852 - rustc_monomorphize[747beb846f8cb1]::collector::items_of_instance
+  33:     0x7ffb45399e0a - rustc_monomorphize[747beb846f8cb1]::collector::items_of_instance
+error: could not compile `planet-client` (test "scene") due to 1 previous error
+  34:     0x7ffb459f41c3 - rustc_query_impl[3dba6669a32673fd]::dep_kind_vtables::make_dep_kind_vtables
+  35:     0x7ffb4598efa5 - RINvMs6_NtCsbCpldyfh1Yy_9hashbrown3rawINtB6_8RawTableTTNtNtNtCs6nQKifQ0JvU_12rustc_middle2ty8instance8InstanceNtNtBX_4mono14CollectionModeETINtNtNtBX_5query5erase10ErasedDataAhj20_ENtNtNtBX_9dep_graph5graph12DepNodeIndexEEE14reserve_rehashNCNvMs1_NtCsffhnN
+  36:     0x7ffb459f4217 - rustc_query_impl[3dba6669a32673fd]::dep_kind_vtables::make_dep_kind_vtables
+  37:     0x7ffb4538e45c - rustc_monomorphize[747beb846f8cb1]::partitioning::collect_and_partition_mono_items
+  38:     0x7ffb45393a5a - rustc_monomorphize[747beb846f8cb1]::partitioning::collect_and_partition_mono_items
+  39:     0x7ffb4456c850 - core[6dff922281fde550]::slice::sort::stable::quicksort::quicksort::<rustc_middle[4a5dce3f3199c450]::mono::CodegenUnit, <[rustc_middle[4a5dce3f3199c450]::mono::CodegenUnit]>::sort_by<rustc_monomorphize[747beb846f8cb1]::partitioning::merge_codegen_units::{closure#6}>::{closure#0}>
+  40:     0x7ffb4537bf3e - rustc_monomorphize[747beb846f8cb1]::partitioning::collect_and_partition_mono_items
+  41:     0x7ffb447eaf87 - rustc_query_impl[3dba6669a32673fd]::self_profile::alloc_self_profile_query_strings
+  42:     0x7ffb446dfcca - <rustc_privacy[ebd30d0033d9e595]::DefIdsToImplsCollector as rustc_privacy[ebd30d0033d9e595]::DefIdVisitor>::visit_def_id
+  43:     0x7ffb447eafd3 - rustc_query_impl[3dba6669a32673fd]::self_profile::alloc_self_profile_query_strings
+  44:     0x7ffb41573962 - <rustc_interface[c1a9cd50ae6ae2c5]::passes::LintStoreExpandImpl as rustc_expand[16986bf0ff6bb21c]::base::LintStoreExpand>::pre_expansion_lint
+  45:     0x7ffb415dc53c - <rustc_codegen_llvm[75bd0364f548e319]::LlvmCodegenBackend as rustc_codegen_ssa[ad3394acd2bd5335]::traits::backend::CodegenBackend>::codegen_crate
+  46:     0x7ffb4154e37c - <rustc_interface[c1a9cd50ae6ae2c5]::queries::Linker>::codegen_and_build_linker
+  47:     0x7ffb415200e7 - std[f8439e2c5135d149]::sys::backtrace::__rust_begin_short_backtrace::<std[f8439e2c5135d149]::thread::lifecycle::spawn_unchecked<ctrlc[4e10d8c04fa988b7]::set_handler_inner<rustc_driver_impl[fdc5636fb4aaa74a]::install_ctrlc_handler::{closure#0}>::{closure#0}, ()>::{closure#1}::{closure#0}::{closure#0}, ()>
+  48:     0x7ffb41519865 - RINvNtNtCsljvfXcM3w8L_3std3sys9backtrace28___rust_begin_short_backtraceNCNCINvNtCsgCRDBWUayeD_15rustc_interface4util26run_in_thread_with_globalsNCINvB1e_31run_in_thread_pool_with_globalsNCINvNtB1g_9interface12run_compileruNCNvCslMOFQbSFibu_17rustc_driver_i
+  49:     0x7ffb41524a27 - std[f8439e2c5135d149]::sys::backtrace::__rust_begin_short_backtrace::<std[f8439e2c5135d149]::thread::lifecycle::spawn_unchecked<ctrlc[4e10d8c04fa988b7]::set_handler_inner<rustc_driver_impl[fdc5636fb4aaa74a]::install_ctrlc_handler::{closure#0}>::{closure#0}, ()>::{closure#1}::{closure#0}::{closure#0}, ()>
+  50:     0x7ffb44dcc053 - std::sys::thread::windows::impl$0::new::thread_start
+                               at /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\std\src\sys\thread\windows.rs:58
+error: could not compile `planet-client` (test "swf1_frames") due to 1 previous error
+  51:     0x7ffc1bfee8d7 - BaseThreadInitThunk
+error: could not compile `swf-import` (test "end_to_end") due to 1 previous error
+  52:     0x7ffc1ca8c3fc - RtlUserThreadStart
+error: could not compile `planet-client` (test "batch") due to 1 previous error
+error: linking with `link.exe` failed: exit code: 1102
+  |
+  = note: "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe" "/NOLOGO" "C:\\Users\\ala\\Documents\\testport1\\target\\debug\\deps\\rustczLCc9i\\symbols.o" "<94 object files omitted>" "kernel32.lib" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libtest-*,libgetopts-*,librustc_std_workspace_std-*}.rlib" "C:\\Users\\ala\\Documents\\testport1\\target\\debug\\deps/{libwinit-3a8e460fb468c2fb,libtracing-242839a34cc3f205,libpin_project_lite-c6eb94cd3d0d017f,libtracing_core-0cbfbc4b23422253,libwindows_sys-d1b79b8f73a45c62,libsmol_str-3e9fd33ed9d05b84,libcursor_icon-df6fd5bcedb55db2,libdpi-346fb35f9060c982,libpollster-e52342890f2a353b,libglyphon-70effe036c7abffd,librustc_hash-b07067d5b782244e,liblru-5c9cf39922f2b48b,libetagere-ad9d0bf283ee3acc,libsvg_fmt-859de489f1ff1880,libeuclid-f69498383e9a82a8,libnum_traits-f40fbf1fa28afb5a,libcosmic_text-92e2a191b10d9a47,libunicode_linebreak-d817490e781a426f,libsys_locale-df59eab70168a64f,libswash-dbafa13fa6018f8f,libyazi-cf1b6683bb2d575e,libskrifa-625cd81d3d0468f7,libread_fonts-bf27022c0aafd996,libfont_types-5094405c4c0b7c1a,libzeno-67bf16e6de30e203,librayon-afdebd2a09603224,librayon_core-ad93fc42a3e40fb6,libcrossbeam_deque-3122bfc1aa963304,libcrossbeam_epoch-fdef824ca55bd478,libcrossbeam_utils-1f1e6c45194d4117,libeither-522197e145383669,libself_cell-66dcd5cc7be09d73,librustybuzz-81cee57ff128b8a9,libunicode_bidi_mirroring-f0fecaedf5473359,libunicode_ccc-a615b24ea1ab2550,libunicode_properties-3f48830457578bd9,libttf_parser-8b7fc2615e386efc,libunicode_script-9cd8b3439e39a938,libunicode_segmentation-9e1d314daa7b2244,libunicode_bidi-aee4585dc6a4a5bf,libfontdb-070acb9e5e0fe588,libmemmap2-9d0d5bda487f0e4e,libtinyvec-d086a659f07c5ae2,libslotmap-6b009398c1ed2e9e,libttf_parser-2f4efa8a67c08da8,librangemap-ad537314e99af49b,libwgpu-667c236cf4032125,libstatic_assertions-07dcfdd05b8db4ec,libwgpu_core-3056829d49bce1d0,libwgpu_hal-2ee97f1455dea653,librenderdoc_sys-7ccabe193dca2199,libgpu_descriptor-00610c08a9690aba,libhashbrown-30f35426a1dc2c49,libfoldhash-48ec3a5911197f6c,libgpu_descriptor_types-a548b1acc65d8bbd,libhassle_rs-8a8f72c4bec29432,libwidestring-cc01cc4707e42f70,libcom-03bbb8f58ea2efe4,libprofiling-87835d96a07b3717,libgpu_alloc-e25ae9539d014861,libgpu_alloc_types-45dfbac69df32fd5,libash-d0f402309b6669e4,libraw_window_handle-058a6e4e4595ca72,libglutin_wgl_sys-aa1793111969a38e,libglow-9b8f01853fc7e520,libgpu_allocator-4a4371c3eb5355e7,libwindows-2f0a86e16024d5d3,libwindows_core-1307755491246f74,libwindows_targets-8acbc24fea413cba,libnaga-0cc1fac528355a7e,librustc_hash-6a8fdbb5197e391e,libhexf_parse-c7102d068fb214b4,libunicode_xid-ea81ac8e528a273c,libindexmap-2f0ccb81ac8aa94c,libequivalent-924d979b0d9d9343,libhashbrown-baed6bde59348d92,libcodespan_reporting-f333aeb012930b19,libunicode_width-465a92efa7d4e980,libtermcolor-8c278149a5843bf4,libwinapi_util-3396f67732d9ef88,libwindows_sys-20c29a2320cbb6cc,libspirv-3b32158f82a258e8,libd3d12-250736b45a2bb464,liblibloading-64f18e064acab7f9,librange_alloc-881053f053626c84,libbit_set-de86fdd1fff4ceef,libbit_vec-0c9c365ba6c01017,libwgpu_types-b6c1aac58b55842e,libbitflags-28ba422a1f6b8545,libwinapi-ce754d9d5d28fd62,libthiserror-22fae6ca17498387,libonce_cell-40299ec0ea7e28f2,libparking_lot-b32b3dbe32946703,libparking_lot_core-232d9c76845159a9,libwindows_link-a7bbe0756963d8bc,libsmallvec-ff8f1427f833cea2,liblock_api-2b376365d2a93c0f,libsymphonia-0ce0d129b2ea3550,libsymphonia_metadata-a8a395e27afa5996,libencoding_rs-062729dac0eba914,libscopeguard-4dc1bc72cdfbaa7f,libsimdutf8-d738a054c5f6bcb9,libcore_detect-0b9318ed3db3d803,libcfg_if-2b24ccfe03051850,libsymphonia_bundle_mp3-ba6203e9e2bd76e3,libsymphonia_core-affd97765c7aabae,libbytemuck-20c70f197e374934,liblog-cd85b1cfe8521ab9,liblazy_static-3db5ad5397a4a2f7,libbitflags-cc8c034cacaecffd,libarrayvec-5f9dcd6046f375c4,libplanet_package-17d43b62c2fc399b,libplanet_shell_ledger-0570c5fa2737a660}.rlib" "<sysroot>\\lib\\rustlib\\x86_64-pc-windows-msvc\\lib/{libstd-*,libpanic_unwind-*,libcfg_if-*,libwindows_link-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libunwind-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "kernel32.lib" "C:\\Users\\ala\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\windows_x86_64_msvc-0.52.6\\lib\\windows.0.52.0.lib" "kernel32.lib" "ole32.lib" "opengl32.lib" "C:\\Users\\ala\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\windows_x86_64_msvc-0.52.6\\lib\\windows.0.52.0.lib" "C:\\Users\\ala\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\windows_x86_64_msvc-0.52.6\\lib\\windows.0.52.0.lib" "advapi32.lib" "cfgmgr32.lib" "d2d1.lib" "d3d12.lib" "d3dcompiler.lib" "dcomp.lib" "dwrite.lib" "dxgi.lib" "gdi32.lib" "kernel32.lib" "msimg32.lib" "ole32.lib" "oleaut32.lib" "opengl32.lib" "synchronization.lib" "user32.lib" "windowscodecs.lib" "winspool.lib" "kernel32.lib" "kernel32.lib" "kernel32.lib" "ntdll.lib" "userenv.lib" "ws2_32.lib" "dbghelp.lib" "/defaultlib:msvcrt" "/NXCOMPAT" "/LIBPATH:C:\\Users\\ala\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\windows_x86_64_msvc-0.52.6\\lib" "/OUT:C:\\Users\\ala\\Documents\\testport1\\target\\debug\\deps\\planet_client-0839d87fa295f9a2.exe" "/OPT:REF,NOICF" "/DEBUG" "/PDBALTPATH:%_PDB%" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\intrinsic.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\liballoc.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libcore.natvis" "/NATVIS:<sysroot>\\lib\\rustlib\\etc\\libstd.natvis"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: LINK : fatal error LNK1102: out of memory
+          
+
+warning: `planet-client` (lib test) generated 1 warning (1 duplicate)
+error: could not compile `planet-client` (lib test) due to 1 previous error; 1 warning emitted
+error: could not compile `planet-client` (bin "xml_window")
+
+Caused by:
+  process didn't exit successfully: `kache 'C:\Users\ala\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\rustc.exe' --crate-name xml_window --edition=2021 'crates\planet-client\src\bin\xml_window.rs' --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type bin --emit=dep-info,link -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=ca4a667bab826b68 --out-dir 'C:\Users\ala\Documents\testport1\target\debug\deps' -C 'incremental=C:\Users\ala\Documents\testport1\target\debug\incremental' -L 'dependency=C:\Users\ala\Documents\testport1\target\debug\deps' --extern 'glyphon=C:\Users\ala\Documents\testport1\target\debug\deps\libglyphon-70effe036c7abffd.rlib' --extern 'planet_client=C:\Users\ala\Documents\testport1\target\debug\deps\libplanet_client-518763780286af78.rlib' --extern 'planet_package=C:\Users\ala\Documents\testport1\target\debug\deps\libplanet_package-17d43b62c2fc399b.rlib' --extern 'pollster=C:\Users\ala\Documents\testport1\target\debug\deps\libpollster-e52342890f2a353b.rlib' --extern 'symphonia=C:\Users\ala\Documents\testport1\target\debug\deps\libsymphonia-0ce0d129b2ea3550.rlib' --extern 'wgpu=C:\Users\ala\Documents\testport1\target\debug\deps\libwgpu-667c236cf4032125.rlib' --extern 'winit=C:\Users\ala\Documents\testport1\target\debug\deps\libwinit-3a8e460fb468c2fb.rlib' -L 'native=C:\Users\ala\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\windows_x86_64_msvc-0.52.6\lib'` (exit code: 0xc0000409, STATUS_STACK_BUFFER_OVERRUN)
+error: crate `codespan_reporting` required to be available in rlib format, but was not found in this form
+
+error: crate `termcolor` required to be available in rlib format, but was not found in this form
+
+error: crate `hashbrown` required to be available in rlib format, but was not found in this form
+
+error: could not compile `planet-client` (test "audio") due to 2 previous errors
+error: could not compile `planet-client` (test "draw") due to 1 previous error
+error: crate `spirv` required to be available in rlib format, but was not found in this form
+
+warning: function `picture` is never used
+  --> crates\swf-import\tests\texels.rs:25:4
+   |
+25 | fn picture(width: u32, height: u32) -> Picture {
+   |    ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+error: crate `wgpu` required to be available in rlib format, but was not found in this form
+
+error: crate `parking_lot` required to be available in rlib format, but was not found in this form
+
+error: could not compile `planet-client` (test "sprite_gpu") due to 3 previous errors
+warning: `swf-import` (test "texels") generated 1 warning
+error: could not compile `swf-import` (test "texels") due to 2 previous errors; 1 warning emitted

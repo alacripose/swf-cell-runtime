@@ -34,3 +34,6 @@ artifacts/evidence/*.ppm
 # Python byte-code caches are build output, not evidence.
 __pycache__/
 *.pyc
+
+# Captures, not content: a health run writes its report and its state here.
+/artifacts/

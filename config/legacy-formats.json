@@ -9,8 +9,8 @@
       "kind": "unqualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -20,8 +20,8 @@
       "kind": "unqualified",
       "occurrences": 19,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -31,8 +31,8 @@
       "kind": "unqualified",
       "occurrences": 5,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus",
-        "C:\\Users\\ala\\Documents\\shploingus-game"
+        "<home>\\Documents\\shploingus",
+        "<home>\\Documents\\shploingus-game"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -42,8 +42,8 @@
       "kind": "unqualified",
       "occurrences": 5,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus",
-        "C:\\Users\\ala\\Documents\\shploingus-game"
+        "<home>\\Documents\\shploingus",
+        "<home>\\Documents\\shploingus-game"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -53,8 +53,8 @@
       "kind": "unqualified",
       "occurrences": 5,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus",
-        "C:\\Users\\ala\\Documents\\shploingus-game"
+        "<home>\\Documents\\shploingus",
+        "<home>\\Documents\\shploingus-game"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -64,7 +64,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -74,7 +74,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -84,9 +84,9 @@
       "kind": "unqualified",
       "occurrences": 6,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -96,8 +96,8 @@
       "kind": "unqualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -107,7 +107,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -117,7 +117,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\agent_god_files"
+        "<home>\\Documents\\agent_god_files"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -127,7 +127,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\agent_god_files"
+        "<home>\\Documents\\agent_god_files"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -137,7 +137,7 @@
       "kind": "qualified",
       "occurrences": 9,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -147,7 +147,7 @@
       "kind": "qualified",
       "occurrences": 9,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -157,7 +157,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -167,7 +167,7 @@
       "kind": "qualified",
       "occurrences": 6,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -177,7 +177,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -187,7 +187,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -197,7 +197,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -207,7 +207,7 @@
       "kind": "qualified",
       "occurrences": 14,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -217,7 +217,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -227,8 +227,8 @@
       "kind": "qualified",
       "occurrences": 33,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -238,8 +238,8 @@
       "kind": "qualified",
       "occurrences": 27,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -249,7 +249,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -259,10 +259,10 @@
       "kind": "qualified",
       "occurrences": 12,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -272,8 +272,8 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -283,7 +283,7 @@
       "kind": "zero-based",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "numeric suffix 0; unversioned when emitted"
@@ -293,11 +293,11 @@
       "kind": "qualified",
       "occurrences": 68,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -307,8 +307,8 @@
       "kind": "qualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -318,7 +318,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -328,7 +328,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -338,7 +338,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -348,7 +348,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -358,7 +358,7 @@
       "kind": "qualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -368,7 +368,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -378,7 +378,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -388,7 +388,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -398,7 +398,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -408,7 +408,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -418,7 +418,7 @@
       "kind": "unqualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -428,7 +428,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-game"
+        "<home>\\Documents\\shploingus-game"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -438,7 +438,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -448,8 +448,8 @@
       "kind": "unqualified",
       "occurrences": 4,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -459,7 +459,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -469,7 +469,7 @@
       "kind": "unqualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -479,7 +479,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; the evidence artifact this repository emits"
@@ -489,7 +489,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -499,7 +499,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -509,7 +509,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -519,7 +519,7 @@
       "kind": "unqualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -539,7 +539,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -549,8 +549,8 @@
       "kind": "unqualified",
       "occurrences": 5,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -560,8 +560,8 @@
       "kind": "unqualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -572,11 +572,11 @@
       "occurrences": 61,
       "seen_in": [
         "C:\\",
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -586,9 +586,9 @@
       "kind": "qualified",
       "occurrences": 15,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -598,10 +598,10 @@
       "kind": "qualified",
       "occurrences": 36,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -611,9 +611,9 @@
       "kind": "qualified",
       "occurrences": 20,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -623,7 +623,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -633,7 +633,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -643,8 +643,8 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -654,7 +654,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\openlock"
+        "<home>\\Documents\\openlock"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -664,7 +664,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -674,7 +674,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -684,7 +684,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -694,9 +694,9 @@
       "kind": "unqualified",
       "occurrences": 4,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -706,7 +706,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -716,7 +716,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -726,12 +726,12 @@
       "kind": "unqualified",
       "occurrences": 24,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_package_designer",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\ala_package_designer",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -741,10 +741,10 @@
       "kind": "unqualified",
       "occurrences": 16,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_package_designer",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_package_designer",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -764,8 +764,8 @@
       "kind": "qualified",
       "occurrences": 7,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -785,7 +785,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -795,7 +795,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -805,8 +805,8 @@
       "kind": "qualified",
       "occurrences": 25,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -816,7 +816,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -826,8 +826,8 @@
       "kind": "qualified",
       "occurrences": 24,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -837,8 +837,8 @@
       "kind": "qualified",
       "occurrences": 4,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -848,7 +848,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -858,8 +858,8 @@
       "kind": "qualified",
       "occurrences": 5,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -889,8 +889,8 @@
       "kind": "qualified",
       "occurrences": 48,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -900,8 +900,8 @@
       "kind": "qualified",
       "occurrences": 6,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -911,7 +911,7 @@
       "kind": "unqualified",
       "occurrences": 5,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -921,7 +921,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -931,7 +931,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -941,7 +941,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -951,8 +951,8 @@
       "kind": "qualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -962,8 +962,8 @@
       "kind": "zero-based",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "numeric suffix 0; unversioned when emitted"
@@ -974,11 +974,11 @@
       "occurrences": 57,
       "seen_in": [
         "C:\\",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -988,9 +988,9 @@
       "kind": "zero-based",
       "occurrences": 13,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "numeric suffix 0; unversioned when emitted"
@@ -1001,11 +1001,11 @@
       "occurrences": 50,
       "seen_in": [
         "C:\\",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1015,8 +1015,8 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1026,8 +1026,8 @@
       "kind": "qualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1037,8 +1037,8 @@
       "kind": "qualified",
       "occurrences": 7,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1048,7 +1048,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1058,7 +1058,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1068,8 +1068,8 @@
       "kind": "qualified",
       "occurrences": 10,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1079,8 +1079,8 @@
       "kind": "qualified",
       "occurrences": 12,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1090,7 +1090,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1100,7 +1100,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1110,7 +1110,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1120,7 +1120,7 @@
       "kind": "zero-based",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "numeric suffix 0; unversioned when emitted"
@@ -1130,7 +1130,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1140,7 +1140,7 @@
       "kind": "qualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1150,7 +1150,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1160,7 +1160,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1170,13 +1170,13 @@
       "kind": "qualified",
       "occurrences": 72,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\agent_god_files",
-        "C:\\Users\\ala\\Documents\\ala_package_designer",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\shploingus-clean",
-        "C:\\Users\\ala\\Documents\\testport1",
+        "<home>\\Documents\\agent_god_files",
+        "<home>\\Documents\\ala_package_designer",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\shploingus-clean",
+        "<home>\\Documents\\testport1",
         "F:\\planet-shploingus"
       ],
       "derived": true,
@@ -1187,10 +1187,10 @@
       "kind": "qualified",
       "occurrences": 23,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_package_designer",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_package_designer",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1200,7 +1200,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1210,7 +1210,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1220,8 +1220,8 @@
       "kind": "qualified",
       "occurrences": 14,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1231,7 +1231,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1241,7 +1241,7 @@
       "kind": "qualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1251,8 +1251,8 @@
       "kind": "unqualified",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -1262,7 +1262,7 @@
       "kind": "zero-based",
       "occurrences": 2,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "numeric suffix 0; unversioned when emitted"
@@ -1272,7 +1272,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -1282,7 +1282,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -1292,7 +1292,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -1302,7 +1302,7 @@
       "kind": "unqualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\shploingus-clean"
+        "<home>\\Documents\\shploingus-clean"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -1322,7 +1322,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1333,11 +1333,11 @@
       "occurrences": 91,
       "seen_in": [
         "C:\\",
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\openlock",
-        "C:\\Users\\ala\\Documents\\secure-shell",
-        "C:\\Users\\ala\\Documents\\testport1"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\openlock",
+        "<home>\\Documents\\secure-shell",
+        "<home>\\Documents\\testport1"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1347,9 +1347,9 @@
       "kind": "qualified",
       "occurrences": 45,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype",
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\ala_civ_bots_prototype",
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1359,7 +1359,7 @@
       "kind": "qualified",
       "occurrences": 1,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave"
+        "<home>\\Documents\\dl-enclave"
       ],
       "derived": true,
       "rule": "family.noun + numeric suffix; legacy, update from the v2 store"
@@ -1369,8 +1369,8 @@
       "kind": "unqualified",
       "occurrences": 7,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\dl-enclave",
-        "C:\\Users\\ala\\Documents\\secure-shell"
+        "<home>\\Documents\\dl-enclave",
+        "<home>\\Documents\\secure-shell"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"
@@ -1380,7 +1380,7 @@
       "kind": "unqualified",
       "occurrences": 3,
       "seen_in": [
-        "C:\\Users\\ala\\Documents\\ala_civ_bots_prototype"
+        "<home>\\Documents\\ala_civ_bots_prototype"
       ],
       "derived": true,
       "rule": "no family prefix + numeric suffix; owner unresolved"

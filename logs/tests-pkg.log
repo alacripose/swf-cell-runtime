@@ -1,0 +1,233 @@
+   Compiling planet-package v0.1.0 (C:\Users\ala\Documents\testport1\crates\planet-package)
+warning: constant `F20` is never used
+   --> crates\planet-package\src\cadence.rs:471:11
+    |
+471 |     const F20: FrameRate = FrameRate::units(5_120); // 20 fps exactly
+    |           ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `planet-package` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.24s
+     Running unittests src\lib.rs (target\debug\deps\planet_package-ba47b03c49cf67d0.exe)
+
+running 51 tests
+test cadence::tests::a_quarter_of_a_frame_four_times_is_one_tick ... ok
+test cadence::tests::a_movie_with_no_declared_rate_has_no_cadence_to_invent ... ok
+test cadence::tests::a_rung_is_due_exactly_when_the_tick_is_a_multiple_of_its_period ... ok
+test cadence::tests::a_display_faster_than_the_movie_redraws_the_same_frame_without_dropping_one ... ok
+test cadence::tests::a_second_of_sixty_fps_offers_is_exactly_the_declared_rate ... ok
+test cadence::tests::a_stalled_process_drops_ticks_and_the_phase_survives ... ok
+test cadence::tests::drawing_has_no_period_and_advances_nothing ... ok
+test cadence::tests::the_ladder_is_the_family_ladder ... ok
+test cadence::tests::the_process_rate_does_not_change_the_movie_rate ... ok
+test cadence::tests::the_source_rate_is_fixed_point_and_read_back_exactly ... ok
+test cadence::tests::three_and_a_half_seconds_at_forty_fps_are_exactly_one_hundred_and_forty_ticks ... ok
+test format_id::tests::current_id_reads_as_current ... ok
+test format_id::tests::foreign_hash_is_refused_by_name ... ok
+test format_id::tests::a_hash_in_the_legacy_family_is_a_mismatch_not_a_schema_error ... ok
+test format_id::tests::emission_refuses_a_legacy_id ... ok
+test format_id::tests::a_numeric_id_in_this_family_is_legacy_too ... ok
+test format_id::tests::id_is_family_and_32_hex ... ok
+test format_id::tests::id_is_stable_across_calls ... ok
+test format_id::tests::legacy_id_reads_as_an_upgrade ... ok
+test format_id::tests::other_text_is_refused_as_a_schema ... ok
+test format_id::tests::preimage_names_the_reader_and_every_refusal ... ok
+test format_id::tests::short_hash_is_not_a_hashed_id ... ok
+test format_id::tests::the_legacy_family_is_part_of_the_preimage ... ok
+test format_id::tests::the_legacy_family_still_reads_as_an_upgrade ... ok
+test palette::tests::a_paper_quantisation_answers_a_paper_role ... ok
+test palette::tests::a_role_quantises_to_itself ... ok
+test palette::tests::an_unusual_colour_lands_on_something_visible ... ok
+test palette::tests::every_declared_role_has_a_colour ... ok
+test cadence::tests::ten_thousand_opportunities_in_a_second_are_still_forty_movie_ticks ... ok
+test palette::tests::transparent_is_never_the_answer ... ok
+test program::tests::a_picture_is_not_a_program ... ok
+test program::tests::a_program_is_read_in_order ... ok
+test program::tests::a_program_that_never_ends_is_stated_as_unfinished ... ok
+test program::tests::a_program_without_an_identity_is_refused ... ok
+test program::tests::a_row_the_grammar_does_not_declare_is_refused ... ok
+test program::tests::a_run_moves_the_tick_and_reports_the_sounds ... ok
+test program::tests::a_wait_holds_the_tick_without_asking_the_clock ... ok
+test program::tests::an_operand_that_is_missing_or_extra_is_refused ... ok
+test program::tests::an_unknown_operation_is_refused_with_its_line ... ok
+test program::tests::another_schema_is_refused_by_name_not_converted ... ok
+test program::tests::the_same_program_and_tick_always_produce_the_same_execution ... ok
+test texels::tests::a_block_round_trips_through_its_encoded_bytes ... ok
+test texels::rle_tests::a_truncated_run_payload_is_refused ... ok
+test texels::tests::a_long_pixel_payload_is_refused_by_name ... ok
+test texels::tests::a_short_header_is_refused_by_name ... ok
+test texels::tests::a_short_pixel_payload_is_refused_by_name ... ok
+test texels::tests::the_artifact_path_names_the_character ... ok
+test texels::tests::the_summary_ignores_transparent_texels ... ok
+test texels::rle_tests::a_varied_block_round_trips_and_never_grows_past_the_quads ... ok
+test program::tests::too_many_operations_are_refused_rather_than_truncated ... ok
+test texels::rle_tests::a_large_flat_block_round_trips_through_runs ... ok
+
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\binding.rs (target\debug\deps\binding-69db44010c350c9c.exe)
+
+running 21 tests
+test a_frame_row_under_another_window_is_refused ... ok
+test a_declaration_with_no_binding_still_loads_unchanged ... ok
+test a_malformed_frame_is_refused_by_the_frame_grammar_first ... ok
+test loading_a_package_resolves_its_frames_rather_than_deferring_them ... ok
+test a_frame_smaller_than_its_window_is_refused_at_load ... ok
+test a_frame_addressed_to_another_window_is_refused ... ok
+test a_package_whose_reference_does_not_resolve_does_not_load ... ok
+test a_frame_smaller_than_its_window_never_reaches_a_mount ... ok
+test an_undeclared_frame_id_is_refused_with_the_line_of_its_reference ... ok
+test a_frame_row_before_its_window_is_refused ... ok
+test a_loaded_package_mounts_into_the_surface_it_was_loaded_for ... ok
+test a_frame_larger_than_its_window_is_refused_at_load ... ok
+test each_declaration_resolves_to_the_frame_its_id_names ... ok
+test a_frame_no_declaration_binds_is_refused ... ok
+test mounting_consumes_the_validated_bindings_rather_than_rechecking_them ... ok
+test mounting_into_a_surface_that_lacks_the_bound_window_is_refused ... ok
+test one_frame_cannot_be_bound_twice ... ok
+test one_window_cannot_name_two_frames ... ok
+test the_binding_row_is_the_only_place_a_frame_is_named ... ok
+test an_agreeing_frame_and_window_pair_loads ... ok
+test an_extent_disagreement_does_not_stop_the_other_window_resolving ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\cellframe.rs (target\debug\deps\cellframe-88933166db5ad71b.exe)
+
+running 30 tests
+test a_duplicate_key_is_refused_by_name ... ok
+test a_frame_that_draws_nothing_is_refused ... ok
+test a_frame_without_absences_states_none ... ok
+test a_frame_fits_its_window_or_it_is_refused ... ok
+test a_field_source_is_a_law_token_and_never_an_expression ... ok
+test a_field_name_the_renderer_does_not_sample_is_refused ... ok
+test an_absence_is_a_stated_row_and_not_a_drawn_cell ... ok
+test a_map_declaration_is_one_typed_record ... ok
+test a_partial_map_is_refused_rather_than_drawn_as_glyphs ... ok
+test an_absence_kind_is_a_closed_set ... ok
+test a_valid_frame_parses_into_typed_rows ... ok
+test an_absence_section_with_no_row_is_refused ... ok
+test an_absence_with_a_prose_reason_or_a_rule_that_is_not_a_law_is_refused ... ok
+test a_foreign_header_is_refused_by_name ... ok
+test a_row_past_the_grid_is_refused_with_the_row ... ok
+test an_artifact_past_the_old_four_megabyte_ceiling_is_admitted ... ok
+test an_artifact_path_is_package_relative_or_refused ... ok
+test an_artifact_table_carries_the_payload_bytes ... ok
+test an_artifact_whose_bytes_do_not_hash_to_its_digest_is_refused ... ok
+test an_audio_row_naming_an_uncarried_artifact_is_refused ... ok
+test an_undeclared_role_is_refused_rather_than_substituted ... ok
+test an_unknown_key_is_refused_by_name ... ok
+test an_unterminated_vocabulary_section_is_refused ... ok
+test every_missing_key_is_named_in_one_pass ... ok
+test one_character_has_one_absence ... ok
+test one_field_has_one_source ... ok
+test the_formats_bounds_are_refusals_not_truncations ... ok
+test the_streamed_vocabulary_section_declares_the_words_a_package_may_use ... ok
+test without_the_section_the_declared_set_is_the_formats_own ... ok
+test a_declaration_past_the_old_floor_is_read_normally ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests\frame_mount.rs (target\debug\deps\frame_mount-d31d74a333e664a0.exe)
+
+running 17 tests
+test a_mount_sequence_must_follow_the_previous_one ... ok
+test a_code_frame_is_admitted_and_its_program_is_the_receipt ... ok
+test a_declared_length_must_match_the_payload ... ok
+test an_altered_payload_breaks_the_digest ... ok
+test another_magic_is_refused ... ok
+test a_payload_that_is_not_a_surface_is_refused ... ok
+test a_receipt_must_name_the_surface_the_document_declares ... ok
+test a_surface_without_its_final_newline_is_refused ... ok
+test a_truncated_frame_is_refused ... ok
+test an_older_schema_is_refused_by_name ... ok
+test a_mount_receipt_names_the_frame_and_its_windows ... ok
+test the_kind_set_is_closed ... ok
+test a_surface_with_no_windows_declares_nothing ... ok
+test a_frame_round_trips ... ok
+test the_payload_digest_frames_domain_schema_and_length ... ok
+test a_payload_over_the_cap_is_refused ... ok
+test a_payload_past_the_old_four_megabyte_ceiling_mounts_and_reads_back ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.77s
+
+     Running tests\mount_entry.rs (target\debug\deps\mount_entry-87e1009abf8311ee.exe)
+
+running 8 tests
+test the_ledger_codes_are_the_family_vocabulary ... ok
+test a_refused_mount_leaves_no_entry ... ok
+test an_unwritable_destination_lands_nothing ... ok
+test a_code_frame_lands_one_entry ... ok
+test a_mount_lands_one_entry_that_a_reload_reads_back ... ok
+test mounting_the_same_frame_twice_records_once ... ok
+test a_stale_writer_is_refused_and_the_file_is_unchanged ... ok
+test two_distinct_frames_land_two_entries ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\role_class.rs (target\debug\deps\role_class-1e361f0ad97467eb.exe)
+
+running 6 tests
+test an_undeclared_role_classifies_as_nothing ... ok
+test every_type_role_classifies_as_type ... ok
+test every_theme_role_classifies_as_theme ... ok
+test the_two_role_tables_are_disjoint ... ok
+test an_undeclared_role_is_refused_with_unknown_node_role ... ok
+test a_parsed_node_records_which_table_its_role_came_from ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\surface.rs (target\debug\deps\surface-ba32cfebd298a2af.exe)
+
+running 22 tests
+test a_hash_this_reader_did_not_compute_is_refused_by_name ... ok
+test a_duplicate_surface_row_is_refused ... ok
+test a_malformed_boolean_is_refused_by_name ... ok
+test a_surface_that_is_not_this_schema_is_refused ... ok
+test a_node_under_another_window_is_refused ... ok
+test a_duplicate_window_is_refused_by_name ... ok
+test a_blank_row_is_refused ... ok
+test a_duplicate_node_is_refused_by_name ... ok
+test a_parent_that_has_not_been_declared_is_refused ... ok
+test a_valid_surface_parses_into_types ... ok
+test an_action_under_another_window_is_refused ... ok
+test an_impossible_extent_is_refused ... ok
+test an_older_surface_schema_is_read_as_the_current_format ... ok
+test a_window_before_the_surface_row_is_refused ... ok
+test a_valid_surface_still_mounts ... ok
+test an_unknown_requirement_is_refused_by_name ... ok
+test an_unknown_row_is_refused_by_name ... ok
+test an_unknown_window_column_is_refused_by_name ... ok
+test nodes_and_actions_are_typed_with_their_parents ... ok
+test requires_after_a_window_is_refused ... ok
+test the_emitted_head_is_the_hashed_id ... ok
+test the_mount_path_cannot_bypass_the_grammar ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\vocabulary.rs (target\debug\deps\vocabulary-117d79fd0709e5e0.exe)
+
+running 13 tests
+test capability_ranks_are_the_declared_ladder ... ok
+test an_undeclared_capability_keeps_the_surface_requires_code ... ok
+test every_capability_is_accepted_by_requires ... ok
+test every_lane_is_accepted ... ok
+test out_of_vocabulary_values_are_refused_by_name ... ok
+test every_declared_role_is_accepted_as_a_node_role ... ok
+test every_move_is_accepted ... ok
+test every_node_kind_is_accepted ... ok
+test every_rule_is_accepted ... ok
+test table_counts_are_pinned ... ok
+test every_chrome_token_is_accepted ... ok
+test the_refusal_names_the_value_it_refused ... ok
+test every_theme_role_is_accepted ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests planet_package
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

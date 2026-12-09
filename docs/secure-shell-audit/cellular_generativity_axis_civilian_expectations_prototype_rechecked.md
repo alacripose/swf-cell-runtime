@@ -918,7 +918,7 @@ The inventory's own qualified-identifier totals include:
 
 Counts are inventory facts. The responsibility descriptions in the final column are bounded interpretations of the identifier names and their location in the named repositories; they are not schema reconstructions.
 
-The inventory locates the core civilian formats in `C:\Users\ala\Documents\ala_civ_bots_prototype`; the Axis/civilian source lineage in `shploingus-clean`; the streamed package work and ownership/port plan in `testport1`; and the package and admission ecosystem in `secure-shell`, `openlock`, and `dl-enclave`.
+The inventory locates the core civilian formats in `<home>\Documents\ala_civ_bots_prototype`; the Axis/civilian source lineage in `shploingus-clean`; the streamed package work and ownership/port plan in `testport1`; and the package and admission ecosystem in `secure-shell`, `openlock`, and `dl-enclave`.
 
 ## 13.4 V2 rule: the cell is not the civilian
 
