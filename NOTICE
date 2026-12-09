@@ -1,0 +1,27 @@
+swf-cell-runtime
+Copyright (c) 2026 alacripose
+Licence: MIT
+
+Reused parts
+
+1. swf-import, planet-aead, planet-package and planet-shell-ledger
+   Origin: this repository, crates/, at tag legacy-swf-cell-runtime-final
+   Licence: MIT, as declared by the new project
+
+2. The ActionScript 1 module under src/avm1
+   Origin: this repository, crates/avm1, at tag legacy-swf-cell-runtime-final
+   Licence: MIT, as declared by the new project
+
+3. devkit-nvbridge under vendor/nvbridge
+   Origin: the orchestration devkit nvbridge record
+   Licence: MIT, as declared in its Cargo.toml
+
+4. zune-jpeg
+   Origin: crates.io, version 0.4
+   Licence: MIT or Apache-2.0
+
+No game content is included. This repository holds no SWF file, extracted
+texture, sprite, shape, audio, font or frame dump.
+
+The GPU receipt under vendor/nvbridge/evidence names a frame PNG. That PNG is
+not included, because it is a frame dump.

@@ -1,0 +1,43 @@
+// The fill shader: one triangle per fill edge, the colour carried flat.
+//
+// This is the renderer's GPU path, compiled by Shokado and fed to nvbridge. The
+// geometry is tessellated on the CPU (one triangle per trapezoid edge of the fill),
+// so the shader only moves a pixel-space vertex into clip space and passes the
+// flat colour through. A gradient fill is the same shader with a second vertex
+// colour, which is why the colour is an attribute rather than a uniform.
+//
+// `size` is the canvas in pixels. The vertex arrives top-left origin and leaves
+// bottom-left origin, which is what Vulkan's clip space is, so the y flip is here
+// rather than in the tessellator.
+
+import std;
+
+struct Attributes {
+	[[attribute(0)]] position: f32x2,
+	[[attribute(1)]] color: f32x4,
+	[[constant(0)]] size: f32x4,
+}
+
+struct Varyings {
+	[[position]] position: f32x4,
+	[[location(0), interpolate(.Flat)]] color: f32x4,
+}
+
+[[stage(.Vertex)]]
+fn project(vs: Attributes) -> Varyings {
+	let ndc = vs.position / vs.size.xy * 2.0 - 1.0;
+	return { f32x4 { ndc.x, 0.0 - ndc.y, 0.0, 1.0 }, vs.color };
+}
+
+struct Surface {
+	[[location(0), interpolate(.Flat)]] color: f32x4,
+}
+
+struct Pixel {
+	[[color(0)]] color: f32x4,
+}
+
+[[stage(.Fragment)]]
+fn shade(fs: Surface) -> Pixel {
+	return { fs.color };
+}

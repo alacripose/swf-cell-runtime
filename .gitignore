@@ -1,39 +1,29 @@
-# Shell-only source input (PATCH-0003). Never tracked, never agent-mounted.
-inputs/
+/target
+/input
+/inputs
+/frames
+/reports
+/scratch
+/logs
 *.swf
 *.sfw
-
-# Shell-private stores and raw witness material (PATCH-0003, PATCH-0004).
-# Git exclusion is NOT the access boundary; the shell also isolates these from agents.
-shell-private/
-captures/
-
-# Generated canonical cell packages: runtime/shell output, reproducible, not versioned.
-generated/
-
-# Ordinary local build output.
-target/
-
-# Freebuff Desktop project marker.
-.freebuff/
-
-# OS / editor noise.
-Thumbs.db
-.DS_Store
-
-# NOTE: artifacts/, reports/ and logs/ are intentionally NOT ignored. Only redacted,
-# source-safe material may be written there, and it is versioned as reproducibility
-# evidence (see config/output-roots.json).
-
-# Evidence pictures: the client writes one PPM per tick beside the JSON; the JSON is the record.
-artifacts/evidence/*.ppm
-
-# Evidence pictures: one PPM per tick beside the JSON; the JSON is the record.
-artifacts/evidence/*.ppm
-
-# Python byte-code caches are build output, not evidence.
-__pycache__/
-*.pyc
-
-# Captures, not content: a health run writes its report and its state here.
-/artifacts/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp
+*.ico
+*.mp3
+*.wav
+*.ogg
+*.flac
+*.m4r
+*.ttf
+*.otf
+*.woff
+*.woff2
+*.exe
+*.dll
+*.bin
+*.rgba

@@ -1,9 +1,29 @@
-[workspace]
-resolver = "2"
-members = ["crates/avm1", "crates/planet-aead", "crates/planet-client", "crates/planet-package", "crates/planet-save", "crates/planet-shell-ledger",
-    "crates/swf-import",
-]
-
-[workspace.package]
+[package]
+name = "swf-cell-runtime"
 version = "0.1.0"
 edition = "2021"
+description = "A new SWF renderer: display list, cell rasterizer, and the nvbridge GPU path record."
+license = "MIT"
+default-run = "swf-cell-runtime"
+
+[lib]
+name = "swf_cell_runtime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "swf-cell-runtime"
+path = "src/main.rs"
+
+[dependencies]
+# The devkit's nvbridge record, vendored so this repository builds alone.
+devkit-nvbridge = { path = "vendor/nvbridge" }
+# The family importer, taken from this repository's last legacy commit.
+swf-import = { git = "https://github.com/alacripose/swf-cell-runtime", tag = "legacy-swf-cell-runtime-final" }
+# JPEG decoding for embedded image characters.
+zune-jpeg = "0.4"
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+opt-level = 2
