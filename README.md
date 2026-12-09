@@ -8,7 +8,7 @@ The legacy SWF cell runtime is superseded.
 
 ## Legacy tree
 
-The last legacy commit is tagged `legacy-swf-cell-runtime-final`.
+The legacy runtime is tagged `legacy-swf-cell-runtime-final`.
 
 ## History
 
