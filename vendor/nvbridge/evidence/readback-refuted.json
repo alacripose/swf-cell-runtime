@@ -1,0 +1,61 @@
+{
+  "schema": "swf-cell-runtime.readback/1",
+  "the_claim_under_test": "Dzn accepts the pipeline and the draw but refuses every image->buffer copy, and linear images kill the device",
+  "where_the_claim_came_from": "projects/swf-cell-runtime/probes/nvbridge_fill.c:190",
+  "the_line": "image_info.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;",
+  "verdict": "the claim is false. The copy works on Dzn, in both layouts, in the same driver and the same session.",
+  "measured": {
+    "adapter": "Microsoft Direct3D12 (NVIDIA GeForce RTX 2070 SUPER) api 1.2.305",
+    "host": "the Debian WSL guest, /usr/lib/x86_64-linux-gnu/libvulkan_dzn.so",
+    "transfer_src_optimal": "ended, pixel 0 0 255 255, the blue clear arrived",
+    "general": "ended, pixel 0 0 255 255, the blue clear arrived",
+    "green_clear_test_without_transfer_src_flag": "also returned 0 255 0 255",
+    "note_on_that": "the missing usage flag did not fail in this driver because nothing validated it. On a validated layer the same image is a spec violation and the command buffer cannot end, which is the 'refused at end-record' shape the probe reported."
+  },
+  "the_likely_root_cause": {
+    "image_usage_declared": "VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT only",
+    "what_a_copy_needs": "VK_IMAGE_USAGE_TRANSFER_SRC_BIT for vkCmdCopyImageToBuffer",
+    "consequence": "the operation is invalid by spec regardless of driver, so the refusal was attributable to the declaration rather than to Dzn",
+    "why_it_matters": "the refusal became load-bearing. 'Readback is unsupported' is what makes the cell rasterizer the only path to a visible pixel, and the cell rasterizer is the path the family marked as refused."
+  },
+  "the_displayed_frame_is_the_refused_path": {
+    "receipt": "projects/swf-cell-runtime/reports/shokado-nvbridge.json",
+    "gpu_painted": 0,
+    "cell_painted": 25200,
+    "displayed": "cell-rasterizer",
+    "differing_pixels": 307200,
+    "max_channel_delta": 255,
+    "meaning": "the GPU drew, the draw was accepted, and it contributed zero pixels to the frame a person sees. Every pixel differs between the two."
+  },
+  "the_frames_are_not_what_they_say": {
+    "files": 9,
+    "distinct_images": 2,
+    "detail": "frame-0001 and frame-0002 are byte-identical in all three directories, and frame-0000 is a different single image. So three 'frames' are two pictures, and two of them are the same picture twice.",
+    "measured_on_frame_0001": {
+      "size": "320x240",
+      "distinct_colours": 2,
+      "colours": ["#101820 filling 45,600 px", "#dc3c3c filling 31,200 px"],
+      "most_common_row_signature_repeats": "90 of 240 rows",
+      "reading": "a two-colour lattice repeated down the canvas, which is the grid of squares and not SWF content"
+    }
+  },
+  "what_the_owner_knows_that_the_receipt_did_not": {
+    "owner": "the grid of squares is likely because she targeted a weaker version of the swf cell runtime already superseded in the family and marked as a refusal",
+    "owner_also": "shokado was explicitly requested; the grid cells were not",
+    "so": "Shokado and nvbridge were the right targets. The cell rasterizer was not, and it is the component that produced the picture."
+  },
+  "canonical_project": {
+    "url": "https://github.com/alacripose/swf-cell-runtime",
+    "branch": "main",
+    "pushed_at": "2026-11-04T09:39:01Z",
+    "files": 329,
+    "shape": "SWF to canonical cell-package port: one V4PKG001 format, importer, and Rust winit/wgpu client",
+    "rule_2_verbatim": "One format, one surface, one runtime ... no Flash player or browser beside the client, no second renderer, input router, scheduler, or package store.",
+    "what_that_means_here": "the canonical project forbids a second renderer. A from-scratch cell rasterizer beside the GPU path is a second renderer. What the owner asked for, Shokado on nvbridge, is not a second renderer: it is the family's own rendering path, and the canonical client is wgpu."
+  },
+  "not_claimed": [
+    "that the canonical repo should be modified",
+    "that the local project's whole design is void",
+    "that the GPU draw did not happen: it did, 5040 vertices, submitted and presented"
+  ]
+}
